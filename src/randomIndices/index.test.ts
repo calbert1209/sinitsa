@@ -35,8 +35,8 @@ describe(`${generateIndices.name}`, () => {
 		expect(result1).not.toEqual(result2);
 	});
 
-	test("should throw error when count exceeds limit", async () => {
-		await expect(generateIndices(testSeed, 15, 10)).rejects.toThrow(
+	test("should throw error when count exceeds limit", () => {
+		expect(() => generateIndices(testSeed, 15, 10)).toThrow(
 			"Count cannot be greater than the limit."
 		);
 	});

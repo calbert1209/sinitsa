@@ -1,6 +1,6 @@
 import { ChevronLeftIcon, ChevronRightIcon } from "../Icons";
 import { Item } from "../store";
-import { JSXInternal } from "preact/src/jsx";
+import { JSX } from "preact";
 import { useCallback, useMemo, useState } from "preact/hooks";
 
 type CarouselProps = {
@@ -11,7 +11,7 @@ type CarouselProps = {
 export const Carousel = ({
 	item,
 	onClickItem,
-}: CarouselProps): JSXInternal.Element => {
+}: CarouselProps): JSX.Element => {
 	const [index, setIndex] = useState(0);
 	const slides = useMemo(
 		() =>

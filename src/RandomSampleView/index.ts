@@ -7,12 +7,12 @@ import {
 	QueryController,
 	TFile,
 } from "obsidian";
-import { SettingsStore } from "src/main";
-import { getViewOptionValue } from "src/ViewOption";
+import { SettingsStore } from "../main";
+import { getViewOptionValue } from "../ViewOption";
 import { createElement, render } from "preact";
-import { App } from "src/App";
-import { Item, itemsSignal } from "src/store";
-import { generateIndices } from "src/randomIndices";
+import { App } from "../App";
+import { Item, itemsSignal } from "../store";
+import { generateIndices } from "../randomIndices";
 
 export const RandomSampleViewType = "random-sample-view";
 
@@ -64,7 +64,7 @@ export class RandomSampleView extends BasesView implements HoverParent {
 	private onChangeScore = async (index: number, file: TFile, d: number) => {
 		const score = await this.changeScore(file, d);
 
-		itemsSignal.value = itemsSignal.value.map((item, i) => {
+		itemsSignal.value = itemsSignal.value.map((item: Item, i: number) => {
 			if (i === index) {
 				return {
 					...item,

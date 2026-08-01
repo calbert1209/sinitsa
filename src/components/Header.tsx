@@ -1,4 +1,4 @@
-import { DiceIcon } from "src/Icons";
+import { DiceIcon } from "../Icons";
 
 type Props = {
 	onShuffle: () => void;

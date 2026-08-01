@@ -6,8 +6,8 @@ import {
 	Keymap,
 	setIcon,
 } from "obsidian";
-import { SettingsStore } from "src/main";
-import { generateIndices } from "src/randomIndices";
+import { SettingsStore } from "../main";
+import { generateIndices } from "../randomIndices";
 
 export const Header = ({
 	parent,

@@ -5,7 +5,7 @@ import {
 	ChevronsLeftIcon,
 	ChevronsRightIcon,
 } from "../Icons";
-import { JSXInternal } from "preact/src/jsx";
+import { JSX } from "preact";
 import { Item } from "../store";
 
 type ScoreControlProps = {
@@ -18,7 +18,7 @@ export const ScoreControl = ({
 	item,
 	index,
 	onChangeScore,
-}: ScoreControlProps): JSXInternal.Element => {
+}: ScoreControlProps): JSX.Element => {
 	return (
 		<div className="base-list-entry-footer">
 			<button
