@@ -1,5 +1,64 @@
 # Sinitsa
 
-An Obsidian Plugin to show a random sample of items in a Base View.
+An Obsidian plugin that provides custom **Base Views** to display random or static samples of items from your bases, complete with image support and score adjustment controls.
 
-Based on [`obsidianmd/obsidian-sample-plugin`](https://github.com/obsidianmd/obsidian-sample-plugin)
+## Features
+
+This plugin registers two custom Base Views:
+
+### 1. Random Sample View
+* **Seeded Shuffle:** Deterministically selects a random sample of notes/items from the bases group based on a seed.
+* **Interactive Shuffle:** Click the **Shuffle** button (represented by a dice icon) to generate a new seed and retrieve a fresh random set of items.
+* **Hint Carousel:** Interactively cycles through up to three properties (Hint 1, Hint 2, and Hint 3). Supports rendering local images (paths starting with `images/` mapped via app vault resources) directly in the card.
+* **Score Adjuster:** A footer control panel containing adjustments (`-5`, `-1`, `+1`, `+5`) that directly edits the frontmatter `score` field of the item's markdown file.
+* **Navigation:** Click on items to open the note/file (supports modifier keys to open in a new tab).
+
+### 2. Static Sample View
+* **Static List:** Renders all items within the queried bases group.
+* **Hint Details:** Displays configured hints (Hint 1, Hint 2, and Hint 3) on the item cards.
+* **Score Panel & Navigation:** Provides the same note navigation and score adjustment footer as the Random Sample view.
+
+---
+
+## View Options
+
+When configuring the **Random Sample** or **Static Sample** view in a Base query, you can specify:
+* **Hint 1:** The primary property to show (defaults to `file.basename`).
+* **Hint 2:** A secondary property (optional).
+* **Hint 3:** A tertiary property (optional).
+* **Count:** Slider controlling the number of random samples to display (from `1` to `20`, defaults to `5`; *Random Sample view only*).
+
+---
+
+## Development
+
+### Installation
+
+```bash
+npm install
+```
+
+### Local Dev (Watch Mode)
+Create a `.env` file in the project root containing your Obsidian vault's plugin directory:
+```env
+OUTPUT_DIR=/path/to/your/vault/.obsidian/plugins/calbert-sinitsa
+```
+
+Start the build process in watch mode:
+```bash
+npm run dev
+```
+Whenever files change, the plugin automatically rebuilds into `./dist` and copies the compiled files (`main.js`, `manifest.json`, `styles.css`) directly to your vault's destination directory.
+
+### Production Build
+
+To compile a production-ready build (outputs to `./dist`):
+```bash
+npm run build
+```
+
+### Testing
+Run unit tests with Vitest:
+```bash
+npm run test
+```
