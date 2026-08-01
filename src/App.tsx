@@ -27,3 +27,21 @@ export const App = ({ onChangeScore, onClickItem, onShuffle }: AppProps) => {
 		</div>
 	);
 };
+
+export const StaticApp = ({ onChangeScore, onClickItem,  }: Pick<AppProps, 'onChangeScore' | 'onClickItem'>) => {
+	return (
+		<div className="bases-list-group">
+			<Header />
+			{itemsSignal.value.map((item, index) => (
+				<div key={item.file.path} className="custom_view_card">
+					<Carousel item={item} onClickItem={onClickItem} />
+					<ScoreControl
+						item={item}
+						index={index}
+						onChangeScore={onChangeScore}
+					/>
+				</div>
+			))}
+		</div>
+	);
+};
