@@ -10,7 +10,7 @@ type AppProps = {
 	onShuffle: () => void;
 };
 
-export const App = ({ onChangeScore, onClickItem, onShuffle }: AppProps) => {
+export const RandomViewApp = ({ onChangeScore, onClickItem, onShuffle }: AppProps) => {
 	return (
 		<div className="bases-list-group">
 			<Header onShuffle={onShuffle} />
@@ -28,7 +28,7 @@ export const App = ({ onChangeScore, onClickItem, onShuffle }: AppProps) => {
 	);
 };
 
-export const StaticApp = ({ onChangeScore, onClickItem,  }: Pick<AppProps, 'onChangeScore' | 'onClickItem'>) => {
+export const StaticViewApp = ({ onChangeScore, onClickItem,  }: Pick<AppProps, 'onChangeScore' | 'onClickItem'>) => {
 	return (
 		<div className="bases-list-group">
 			<Header />

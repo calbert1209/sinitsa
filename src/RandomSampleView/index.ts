@@ -8,9 +8,9 @@ import {
 	TFile,
 } from "obsidian";
 import { SettingsStore } from "../main";
-import { getViewOptionValue } from "../ViewOption";
+import { getRandomViewOptionValue } from "../ViewOption";
 import { createElement, render } from "preact";
-import { App } from "../App";
+import { RandomViewApp } from "../App";
 import { Item, itemsSignal } from "../store";
 import { generateIndices } from "../randomIndices";
 
@@ -19,13 +19,13 @@ export const RandomSampleViewType = "random-sample-view";
 export class RandomSampleView extends BasesView implements HoverParent {
 	readonly type = RandomSampleViewType;
 	private containerEl: HTMLElement;
-	hoverPopover: HoverPopover | null;
+	hoverPopover!: HoverPopover | null;
 	readonly settingsStore: SettingsStore;
 
 	constructor(
 		controller: QueryController,
 		parentEl: HTMLElement,
-		settingsStore: SettingsStore
+		settingsStore: SettingsStore,
 	) {
 		super(controller);
 		this.containerEl = parentEl.createDiv("bases-example-view-container");
@@ -46,7 +46,7 @@ export class RandomSampleView extends BasesView implements HoverParent {
 
 	private changeScore = async (
 		file: TFile,
-		delta: number
+		delta: number,
 	): Promise<number> => {
 		let score = 0;
 		try {
@@ -89,7 +89,6 @@ export class RandomSampleView extends BasesView implements HoverParent {
 	};
 
 	public onload(): void {
-		console.log("loading", this.data);
 		const onChangeScore: typeof this.onChangeScore = (...args) =>
 			this.onChangeScore(...args);
 
@@ -98,19 +97,25 @@ export class RandomSampleView extends BasesView implements HoverParent {
 
 		const onShuffle = () => this.onShuffle();
 		render(
-			createElement(App, { onChangeScore, onClickItem, onShuffle }),
-			this.containerEl
+			createElement(RandomViewApp, {
+				onChangeScore,
+				onClickItem,
+				onShuffle,
+			}),
+			this.containerEl,
 		);
 	}
 
 	public async onDataUpdated(): Promise<void> {
-		const { hint1, hint2, hint3, count } = getViewOptionValue(this.config);
+		const { hint1, hint2, hint3, count } = getRandomViewOptionValue(
+			this.config,
+		);
 		for (const group of this.data.groupedData) {
 			const pickedEntries: BasesEntry[] = [];
 			const indices = generateIndices(
 				this.settingsStore.settings.seed,
 				Math.min(count, group.entries.length),
-				group.entries.length
+				group.entries.length,
 			);
 			for (const index of indices) {
 				pickedEntries.push(group.entries[index]);
@@ -120,13 +125,23 @@ export class RandomSampleView extends BasesView implements HoverParent {
 
 			for (let i = 0; i < pickedEntries.length; i++) {
 				const entry = pickedEntries[i];
-				const [safeHint1, safeHint2, safeHint3] = [hint1, hint2, hint3].map((hint) => {
-					const hintValue = hint ? entry.getValue(hint)?.toString() : undefined;
+				const [safeHint1, safeHint2, safeHint3] = [
+					hint1,
+					hint2,
+					hint3,
+				].map((hint) => {
+					const hintValue = hint
+						? entry.getValue(hint)?.toString()
+						: undefined;
 					if (hintValue?.startsWith("images/")) {
 						const image = this.app.vault.getFileByPath(hintValue);
-						return image ? this.app.vault.getResourcePath(image) : hintValue
+						return image
+							? this.app.vault.getResourcePath(image)
+							: hintValue;
 					}
-					return hintValue && hintValue !== "null" ? hintValue : undefined;
+					return hintValue && hintValue !== "null"
+						? hintValue
+						: undefined;
 				});
 
 				const score = await this.getScore(entry.file);

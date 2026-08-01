@@ -1,6 +1,7 @@
 import { Plugin } from "obsidian";
 import { RandomSampleView, RandomSampleViewType } from "./RandomSampleView";
-import { viewOptions } from "./ViewOption";
+import { baseViewOptions, countSliderOption } from "./ViewOption";
+import { StaticSampleView, StaticSampleViewType } from "./StaticSampleView";
 
 type SinitsaPluginSettings = {
 	seed: number;
@@ -17,7 +18,7 @@ export interface SettingsStore {
 }
 
 export default class SinitsaPlugin extends Plugin implements SettingsStore {
-	settings: SinitsaPluginSettings;
+	settings!: SinitsaPluginSettings;
 
 	async onload() {
 		await this.loadSettings();
@@ -26,7 +27,14 @@ export default class SinitsaPlugin extends Plugin implements SettingsStore {
 			icon: "lucide-dices",
 			factory: (controller, parentEl) =>
 				new RandomSampleView(controller, parentEl, this),
-			options: () => [...viewOptions],
+			options: () => [...baseViewOptions, countSliderOption],
+		});
+		this.registerBasesView(StaticSampleViewType, {
+			name: "Static Sample",
+			icon: "lucide-pin",
+			factory: (controller, parentEl) =>
+				new StaticSampleView(controller, parentEl, this),
+			options: () => [...baseViewOptions],
 		});
 	}
 

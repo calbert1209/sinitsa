@@ -28,7 +28,7 @@ const viewOption: Record<ViewOptionKey, ViewOptionKey> = {
  *
  * @see {@link ViewOption} for the structure of individual view options
  */
-export const viewOptions: ViewOption[] = [
+export const baseViewOptions: ViewOption[] = [
 	{
 		type: "property",
 		displayName: "Hint 1",
@@ -45,19 +45,32 @@ export const viewOptions: ViewOption[] = [
 		displayName: "Hint 3",
 		key: viewOption.hint3,
 	},
-	{
-		type: "slider",
-		displayName: "Count",
-		key: viewOption.count,
-		default: 5,
-		min: 1,
-		max: 20,
-		step: 1,
-	},
 ];
 
-export const getViewOptionValue = (
-	config: BasesViewConfig
+export const countSliderOption: ViewOption = {
+	type: "slider",
+	displayName: "Count",
+	key: viewOption.count,
+	default: 5,
+	min: 1,
+	max: 20,
+	step: 1,
+};
+
+export const getRandomViewOptionValue = (
+	config: BasesViewConfig,
+): SinitsaViewOptions => {
+	return {
+		hint1: (config.get(viewOption.hint1) ??
+			"file.basename") as BasesPropertyId,
+		hint2: (config.get(viewOption.hint2) as BasesPropertyId) ?? undefined,
+		hint3: (config.get(viewOption.hint3) as BasesPropertyId) ?? undefined,
+		count: parseInt((config.get(viewOption.count) as string) ?? "10", 10),
+	};
+};
+
+export const getStaticViewOptionValue = (
+	config: BasesViewConfig,
 ): SinitsaViewOptions => {
 	return {
 		hint1: (config.get(viewOption.hint1) ??
