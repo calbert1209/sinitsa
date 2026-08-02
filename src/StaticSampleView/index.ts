@@ -10,7 +10,7 @@ import { SettingsStore } from "../main";
 import { getStaticViewOptionValue } from "../ViewOption";
 import { createElement, render } from "preact";
 import { StaticViewApp } from "../App";
-import { Item, itemsSignal } from "../store";
+import { Item, staticItemsSignal } from "../store";
 
 export const StaticSampleViewType = "static-sample-view";
 
@@ -62,7 +62,7 @@ export class StaticSampleView extends BasesView implements HoverParent {
 	private onChangeScore = async (index: number, file: TFile, d: number) => {
 		const score = await this.changeScore(file, d);
 
-		itemsSignal.value = itemsSignal.value.map((item: Item, i: number) => {
+		staticItemsSignal.value = staticItemsSignal.value.map((item: Item, i: number) => {
 			if (i === index) {
 				return {
 					...item,
@@ -129,7 +129,7 @@ export class StaticSampleView extends BasesView implements HoverParent {
 				});
 			}
 
-			itemsSignal.value = items;
+			staticItemsSignal.value = items;
 		}
 	}
 }

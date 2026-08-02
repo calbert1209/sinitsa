@@ -1,5 +1,5 @@
 import type { TFile } from "obsidian";
-import { itemsSignal } from "./store";
+import { randomItemsSignal, staticItemsSignal } from "./store";
 import { Carousel } from "./components/Carousel";
 import { ScoreControl } from "./components/ScoreControl";
 import { Header } from "./components/Header";
@@ -14,7 +14,7 @@ export const RandomViewApp = ({ onChangeScore, onClickItem, onShuffle }: AppProp
 	return (
 		<div className="bases-list-group">
 			<Header onShuffle={onShuffle} />
-			{itemsSignal.value.map((item, index) => (
+			{randomItemsSignal.value.map((item, index) => (
 				<div key={item.file.path} className="custom_view_card">
 					<Carousel item={item} onClickItem={onClickItem} />
 					<ScoreControl
@@ -32,7 +32,7 @@ export const StaticViewApp = ({ onChangeScore, onClickItem,  }: Pick<AppProps, '
 	return (
 		<div className="bases-list-group">
 			<Header />
-			{itemsSignal.value.map((item, index) => (
+			{staticItemsSignal.value.map((item, index) => (
 				<div key={item.file.path} className="custom_view_card">
 					<Carousel item={item} onClickItem={onClickItem} />
 					<ScoreControl

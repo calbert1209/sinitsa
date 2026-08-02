@@ -9,4 +9,5 @@ export type Item = {
 	file: TFile;
 };
 
-export const itemsSignal = signal<Item[]>([]);
+export const randomItemsSignal = signal<Item[]>([]);
+export const staticItemsSignal = signal<Item[]>([]);

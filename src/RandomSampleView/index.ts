@@ -11,7 +11,7 @@ import { SettingsStore } from "../main";
 import { getRandomViewOptionValue } from "../ViewOption";
 import { createElement, render } from "preact";
 import { RandomViewApp } from "../App";
-import { Item, itemsSignal } from "../store";
+import { Item, randomItemsSignal } from "../store";
 import { generateIndices } from "../randomIndices";
 
 export const RandomSampleViewType = "random-sample-view";
@@ -64,7 +64,7 @@ export class RandomSampleView extends BasesView implements HoverParent {
 	private onChangeScore = async (index: number, file: TFile, d: number) => {
 		const score = await this.changeScore(file, d);
 
-		itemsSignal.value = itemsSignal.value.map((item: Item, i: number) => {
+		randomItemsSignal.value = randomItemsSignal.value.map((item: Item, i: number) => {
 			if (i === index) {
 				return {
 					...item,
@@ -155,7 +155,7 @@ export class RandomSampleView extends BasesView implements HoverParent {
 				});
 			}
 
-			itemsSignal.value = items;
+			randomItemsSignal.value = items;
 		}
 	}
 }
