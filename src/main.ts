@@ -36,6 +36,13 @@ export default class SinitsaPlugin extends Plugin implements SettingsStore {
 				new StaticSampleView(controller, parentEl, this),
 			options: () => [...baseViewOptions],
 		});
+		this.registerBasesView("splitReadingView", {
+			name: "Split reading view",
+			icon: "lucide-puzzle",
+			factory: (controller, parentEl) =>
+				new StaticSampleView(controller, parentEl, this),
+			options: () => [...baseViewOptions],
+		});
 	}
 
 	async loadSettings() {
