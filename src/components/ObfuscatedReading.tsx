@@ -19,11 +19,10 @@ export const ObfuscatedReading = ({
 		}
 
 		const readings = item.readings.split(",")
-		const randomIndex = Math.floor(Math.random() * readings.length);
-		const revealedChar = item.answer?.[randomIndex] ?? "";
-		readings[randomIndex] = revealedChar;
+		const revealedChar = item.answer?.[item.index] ?? "";
+		readings[item.index] = revealedChar;
 		return readings.join("");
-	}, [item.readings]);
+	}, [item.readings, item.index]);
 	const answerSlide = useMemo(() => item.answer ?? "", [item.answer]);
 
 	const shiftIndex = useCallback(

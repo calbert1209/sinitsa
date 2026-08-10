@@ -15,6 +15,7 @@ export type Item = {
 export type ObfuscatedItem = {
 	readings: string | undefined;
 	answer: string | undefined;
+	index: 0 | 1 | 2 | 3;
 } & BaseItem;
 
 export const randomItemsSignal = signal<Item[]>([]);

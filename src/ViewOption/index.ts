@@ -16,17 +16,19 @@ const viewOption: Record<ViewOptionKey, ViewOptionKey> = {
 	count: "count",
 };
 
-type ObfuscatedViewOptionKey = "readings" | "answer" | "count";
+type ObfuscatedViewOptionKey = "readings" | "answer" | "index" | "count";
 
 const obfuscatedViewOption: Record<ObfuscatedViewOptionKey, ObfuscatedViewOptionKey> = {
 	answer: "answer",
 	readings: "readings",
+	index: "index",
 	count: "count",
 }
 
 type ObfuscatedViewOptions = {
 	answer: BasesPropertyId;
 	readings: BasesPropertyId | undefined;
+	index: 0 | 1 | 2 | 3;
 	count: number;
 };
 
@@ -84,6 +86,18 @@ export const obfuscatedViewOptions: ViewOption[] = [
 		key: obfuscatedViewOption.readings,
 		default: "-,-,-,-",
 	},
+	{
+		type: "dropdown",
+		displayName: "Revealed Char Index",
+		key: obfuscatedViewOption.index,
+		default: "0",
+		options: {
+			"0": "0",
+			"1": "1",
+			"2": "2",
+			"3": "3",
+		},
+	},
 ];
 
 export const getRandomViewOptionValue = (
@@ -98,6 +112,13 @@ export const getRandomViewOptionValue = (
 	};
 };
 
+const indexMap: Record<"0" | "1" | "2" | "3", 0 | 1 | 2 | 3> = {
+	"0": 0,
+	"1": 1,
+	"2": 2,
+	"3": 3,
+};
+
 export const getObfuscatedViewOptionValue = (
 	config: BasesViewConfig,
 ): ObfuscatedViewOptions => {
@@ -106,6 +127,7 @@ export const getObfuscatedViewOptionValue = (
 			"file.basename") as BasesPropertyId,
 		readings: (config.get(obfuscatedViewOption.readings) ??
 			"-,-,-,-") as BasesPropertyId,
+		index: indexMap[(config.get(obfuscatedViewOption.index) as "0" | "1" | "2" | "3") ?? "0"],
 		count: parseInt((config.get(viewOption.count) as string) ?? "10", 10),
 	};
 };

@@ -114,7 +114,7 @@ export class RandomPartialView extends BasesView implements HoverParent {
 	}
 
 	public async onDataUpdated(): Promise<void> {
-		const { answer, readings, count } = getObfuscatedViewOptionValue(
+		const { answer, readings, index: charIndex, count } = getObfuscatedViewOptionValue(
 			this.config,
 		);
 		for (const group of this.data.groupedData) {
@@ -159,6 +159,7 @@ export class RandomPartialView extends BasesView implements HoverParent {
 				obfuscatedItems.push({
 					answer: safeAnswer,
 					readings: safeReadings,
+					index: charIndex,
 					score,
 					file: entry.file,
 				});
