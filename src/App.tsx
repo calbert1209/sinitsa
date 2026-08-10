@@ -3,6 +3,7 @@ import { BaseItem, obfuscatedItemsSignal, randomItemsSignal, staticItemsSignal }
 import { Carousel } from "./components/Carousel";
 import { ScoreControl } from "./components/ScoreControl";
 import { Header } from "./components/Header";
+import { ObfuscatedReading } from "./components/ObfuscatedReading";
 
 type AppProps = {
 	onChangeScore: (i: number, file: TFile, d: number) => Promise<void>;
@@ -12,7 +13,7 @@ type AppProps = {
 
 export const ObfuscatedViewApp = ({
 	onChangeScore,
-	// onClickItem,
+	onClickItem,
 	onShuffle,
 }: AppProps) => {
 	return (
@@ -20,8 +21,7 @@ export const ObfuscatedViewApp = ({
 			<Header onShuffle={onShuffle} />
 			{obfuscatedItemsSignal.value.map((item, index) => (
 				<div key={item.file.path} className="custom_view_card">
-					<p>{item.readings}</p>
-					<p>{item.answer}</p>
+					<ObfuscatedReading item={item} onClickItem={onClickItem} />
 					<ScoreControl
 						item={item satisfies BaseItem}
 						index={index}
