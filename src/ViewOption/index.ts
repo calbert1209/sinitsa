@@ -108,7 +108,7 @@ export const getRandomViewOptionValue = (
 			"file.basename") as BasesPropertyId,
 		hint2: (config.get(viewOption.hint2) as BasesPropertyId) ?? undefined,
 		hint3: (config.get(viewOption.hint3) as BasesPropertyId) ?? undefined,
-		count: parseInt((config.get(viewOption.count) as string) ?? "10", 10),
+		count: parseInt((config.get(viewOption.count) as string) ?? "5", 10),
 	};
 };
 
@@ -128,7 +128,7 @@ export const getObfuscatedViewOptionValue = (
 		readings: (config.get(obfuscatedViewOption.readings) ??
 			"-,-,-,-") as BasesPropertyId,
 		index: indexMap[(config.get(obfuscatedViewOption.index) as "0" | "1" | "2" | "3") ?? "0"],
-		count: parseInt((config.get(viewOption.count) as string) ?? "10", 10),
+		count: parseInt((config.get(viewOption.count) as string) ?? "5", 10),
 	};
 };
 
@@ -140,6 +140,6 @@ export const getStaticViewOptionValue = (
 			"file.basename") as BasesPropertyId,
 		hint2: (config.get(viewOption.hint2) as BasesPropertyId) ?? undefined,
 		hint3: (config.get(viewOption.hint3) as BasesPropertyId) ?? undefined,
-		count: parseInt((config.get(viewOption.count) as string) ?? "10", 10),
+		count: parseInt((config.get(viewOption.count) as string) ?? "5", 10),
 	};
 };
