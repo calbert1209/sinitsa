@@ -1,5 +1,5 @@
 import type { TFile } from "obsidian";
-import { randomItemsSignal, staticItemsSignal } from "./store";
+import { BaseItem, obfuscatedItemsSignal, randomItemsSignal, staticItemsSignal } from "./store";
 import { Carousel } from "./components/Carousel";
 import { ScoreControl } from "./components/ScoreControl";
 import { Header } from "./components/Header";
@@ -8,6 +8,29 @@ type AppProps = {
 	onChangeScore: (i: number, file: TFile, d: number) => Promise<void>;
 	onClickItem: (event: MouseEvent, filePath: string) => void;
 	onShuffle: () => void;
+};
+
+export const ObfuscatedViewApp = ({
+	onChangeScore,
+	// onClickItem,
+	onShuffle,
+}: AppProps) => {
+	return (
+		<div className="bases-list-group">
+			<Header onShuffle={onShuffle} />
+			{obfuscatedItemsSignal.value.map((item, index) => (
+				<div key={item.file.path} className="custom_view_card">
+					<p>{item.readings}</p>
+					<p>{item.answer}</p>
+					<ScoreControl
+						item={item satisfies BaseItem}
+						index={index}
+						onChangeScore={onChangeScore}
+					/>
+				</div>
+			))}
+		</div>
+	);
 };
 
 export const RandomViewApp = ({ onChangeScore, onClickItem, onShuffle }: AppProps) => {

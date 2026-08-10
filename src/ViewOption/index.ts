@@ -16,6 +16,20 @@ const viewOption: Record<ViewOptionKey, ViewOptionKey> = {
 	count: "count",
 };
 
+type ObfuscatedViewOptionKey = "readings" | "answer" | "count";
+
+const obfuscatedViewOption: Record<ObfuscatedViewOptionKey, ObfuscatedViewOptionKey> = {
+	answer: "answer",
+	readings: "readings",
+	count: "count",
+}
+
+type ObfuscatedViewOptions = {
+	answer: BasesPropertyId;
+	readings: BasesPropertyId | undefined;
+	count: number;
+};
+
 /**
  * Configuration options for the random sample view component.
  *
@@ -57,6 +71,21 @@ export const countSliderOption: ViewOption = {
 	step: 1,
 };
 
+export const obfuscatedViewOptions: ViewOption[] = [
+	{
+		type: "property",
+		displayName: "Answer",
+		key: obfuscatedViewOption.answer,
+		default: "file.basename",
+	},
+	{
+		type: "property",
+		displayName: "Readings",
+		key: obfuscatedViewOption.readings,
+		default: "-,-,-,-",
+	},
+];
+
 export const getRandomViewOptionValue = (
 	config: BasesViewConfig,
 ): SinitsaViewOptions => {
@@ -65,6 +94,18 @@ export const getRandomViewOptionValue = (
 			"file.basename") as BasesPropertyId,
 		hint2: (config.get(viewOption.hint2) as BasesPropertyId) ?? undefined,
 		hint3: (config.get(viewOption.hint3) as BasesPropertyId) ?? undefined,
+		count: parseInt((config.get(viewOption.count) as string) ?? "10", 10),
+	};
+};
+
+export const getObfuscatedViewOptionValue = (
+	config: BasesViewConfig,
+): ObfuscatedViewOptions => {
+	return {
+		answer: (config.get(viewOption.hint1) ??
+			"file.basename") as BasesPropertyId,
+		readings: (config.get(obfuscatedViewOption.readings) ??
+			"-,-,-,-") as BasesPropertyId,
 		count: parseInt((config.get(viewOption.count) as string) ?? "10", 10),
 	};
 };

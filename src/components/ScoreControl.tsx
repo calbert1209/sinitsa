@@ -6,10 +6,10 @@ import {
 	ChevronsRightIcon,
 } from "../Icons";
 import { JSX } from "preact";
-import { Item } from "../store";
+import { BaseItem } from "../store";
 
 type ScoreControlProps = {
-	item: Item;
+	item: BaseItem;
 	index: number;
 	onChangeScore: (i: number, file: TFile, d: number) => Promise<void>;
 };

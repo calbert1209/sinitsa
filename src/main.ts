@@ -1,7 +1,8 @@
 import { Plugin } from "obsidian";
 import { RandomSampleView, RandomSampleViewType } from "./RandomSampleView";
-import { baseViewOptions, countSliderOption } from "./ViewOption";
+import { baseViewOptions, countSliderOption, obfuscatedViewOptions } from "./ViewOption";
 import { StaticSampleView, StaticSampleViewType } from "./StaticSampleView";
+import { RandomPartialView, RandomPartialViewType } from "./RandomPartialView";
 
 type SinitsaPluginSettings = {
 	seed: number;
@@ -36,12 +37,12 @@ export default class SinitsaPlugin extends Plugin implements SettingsStore {
 				new StaticSampleView(controller, parentEl, this),
 			options: () => [...baseViewOptions],
 		});
-		this.registerBasesView("splitReadingView", {
-			name: "Split reading view",
+		this.registerBasesView(RandomPartialViewType, {
+			name: "Partial Reading",
 			icon: "lucide-puzzle",
 			factory: (controller, parentEl) =>
-				new StaticSampleView(controller, parentEl, this),
-			options: () => [...baseViewOptions],
+				new RandomPartialView(controller, parentEl, this),
+			options: () => [...obfuscatedViewOptions, countSliderOption],
 		});
 	}
 
