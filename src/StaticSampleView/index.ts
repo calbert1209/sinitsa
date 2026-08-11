@@ -1,8 +1,4 @@
 import {
-	BasesView,
-	HoverParent,
-	HoverPopover,
-	Keymap,
 	QueryController,
 	TFile,
 } from "obsidian";
@@ -11,53 +7,12 @@ import { getStaticViewOptionValue } from "../ViewOption";
 import { createElement, render } from "preact";
 import { StaticViewApp } from "../App";
 import { Item, staticItemsSignal } from "../store";
+import { BaseSinitsaView } from "../BaseSinitsaView";
 
 export const StaticSampleViewType = "static-sample-view";
 
-export class StaticSampleView extends BasesView implements HoverParent {
+export class StaticSampleView extends BaseSinitsaView {
 	readonly type = StaticSampleViewType;
-	private containerEl: HTMLElement;
-	hoverPopover!: HoverPopover | null;
-	readonly settingsStore: SettingsStore;
-
-	constructor(
-		controller: QueryController,
-		parentEl: HTMLElement,
-		settingsStore: SettingsStore,
-	) {
-		super(controller);
-		this.containerEl = parentEl.createDiv("bases-example-view-container");
-		this.settingsStore = settingsStore;
-	}
-
-	private getScore = async (file: TFile): Promise<number> => {
-		let score = 0;
-		try {
-			await this.app.fileManager.processFrontMatter(file, (fm) => {
-				score = fm.score ?? 0;
-			});
-		} catch (error: unknown) {
-			console.error(error);
-		}
-		return score;
-	};
-
-	private changeScore = async (
-		file: TFile,
-		delta: number,
-	): Promise<number> => {
-		let score = 0;
-		try {
-			await this.app.fileManager.processFrontMatter(file, (fm) => {
-				const nextScore = (fm.score ?? 0) + delta;
-				score = Math.min(Math.max(0, nextScore), 100);
-				fm.score = score;
-			});
-		} catch (error: unknown) {
-			console.error(error);
-		}
-		return score;
-	};
 
 	private onChangeScore = async (index: number, file: TFile, d: number) => {
 		const score = await this.changeScore(file, d);
@@ -72,11 +27,6 @@ export class StaticSampleView extends BasesView implements HoverParent {
 
 			return item;
 		});
-	};
-
-	private onClickItem = (event: MouseEvent, filePath: string) => {
-		const modEvent = Keymap.isModEvent(event);
-		this.app.workspace.openLinkText(filePath, "", modEvent);
 	};
 
 	public onload(): void {
