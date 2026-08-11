@@ -100,7 +100,7 @@ export const obfuscatedViewOptions: ViewOption[] = [
 	},
 ];
 
-export const getRandomViewOptionValue = (
+export const getSinitsaViewOptions = (
 	config: BasesViewConfig,
 ): SinitsaViewOptions => {
 	return {
@@ -111,6 +111,9 @@ export const getRandomViewOptionValue = (
 		count: parseInt((config.get(viewOption.count) as string) ?? "5", 10),
 	};
 };
+
+export const getRandomViewOptionValue = getSinitsaViewOptions;
+export const getStaticViewOptionValue = getSinitsaViewOptions;
 
 const indexMap: Record<"0" | "1" | "2" | "3", 0 | 1 | 2 | 3> = {
 	"0": 0,
@@ -123,23 +126,11 @@ export const getObfuscatedViewOptionValue = (
 	config: BasesViewConfig,
 ): ObfuscatedViewOptions => {
 	return {
-		answer: (config.get(viewOption.hint1) ??
+		answer: (config.get(obfuscatedViewOption.answer) ??
 			"file.basename") as BasesPropertyId,
 		readings: (config.get(obfuscatedViewOption.readings) ??
 			"-,-,-,-") as BasesPropertyId,
 		index: indexMap[(config.get(obfuscatedViewOption.index) as "0" | "1" | "2" | "3") ?? "0"],
-		count: parseInt((config.get(viewOption.count) as string) ?? "5", 10),
-	};
-};
-
-export const getStaticViewOptionValue = (
-	config: BasesViewConfig,
-): SinitsaViewOptions => {
-	return {
-		hint1: (config.get(viewOption.hint1) ??
-			"file.basename") as BasesPropertyId,
-		hint2: (config.get(viewOption.hint2) as BasesPropertyId) ?? undefined,
-		hint3: (config.get(viewOption.hint3) as BasesPropertyId) ?? undefined,
 		count: parseInt((config.get(viewOption.count) as string) ?? "5", 10),
 	};
 };

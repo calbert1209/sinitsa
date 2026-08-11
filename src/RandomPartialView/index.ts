@@ -43,18 +43,11 @@ export class RandomPartialView extends BaseSinitsaView {
 	};
 
 	public onload(): void {
-		const onChangeScore: typeof this.onChangeScore = (...args) =>
-			this.onChangeScore(...args);
-
-		const onClickItem: typeof this.onClickItem = (...args) =>
-			this.onClickItem(...args);
-
-		const onShuffle = () => this.onShuffle();
 		render(
 			createElement(ObfuscatedViewApp, {
-				onChangeScore,
-				onClickItem,
-				onShuffle,
+				onChangeScore: this.onChangeScore,
+				onClickItem: this.onClickItem,
+				onShuffle: this.onShuffle,
 			}),
 			this.containerEl,
 		);

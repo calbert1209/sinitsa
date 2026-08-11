@@ -31,14 +31,11 @@ export class StaticSampleView extends BaseSinitsaView {
 	};
 
 	public onload(): void {
-		const onChangeScore: typeof this.onChangeScore = (...args) =>
-			this.onChangeScore(...args);
-
-		const onClickItem: typeof this.onClickItem = (...args) =>
-			this.onClickItem(...args);
-
 		render(
-			createElement(StaticViewApp, { onChangeScore, onClickItem }),
+			createElement(StaticViewApp, {
+				onChangeScore: this.onChangeScore,
+				onClickItem: this.onClickItem,
+			}),
 			this.containerEl,
 		);
 	}

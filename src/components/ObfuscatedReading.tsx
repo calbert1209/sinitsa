@@ -3,7 +3,7 @@ import { ObfuscatedItem } from "../store";
 import { JSX } from "preact";
 import { useCallback, useMemo, useState } from "preact/hooks";
 
-type CarouselProps = {
+type ObfuscatedReadingProps = {
 	item: ObfuscatedItem;
 	onClickItem: (event: MouseEvent, filePath: string) => void;
 };
@@ -11,7 +11,7 @@ type CarouselProps = {
 export const ObfuscatedReading = ({
 	item,
 	onClickItem,
-}: CarouselProps): JSX.Element => {
+}: ObfuscatedReadingProps): JSX.Element => {
 	const [index, setIndex] = useState(0);
 	const readingSlide = useMemo(() => {
 		if (!item.readings) {
