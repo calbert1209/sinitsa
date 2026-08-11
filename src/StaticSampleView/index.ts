@@ -8,6 +8,7 @@ import { createElement, render } from "preact";
 import { StaticViewApp } from "../App";
 import { Item, staticItemsSignal } from "../store";
 import { BaseSinitsaView } from "../BaseSinitsaView";
+import { resolveHintValue } from "../utils";
 
 export const StaticSampleViewType = "static-sample-view";
 
@@ -53,20 +54,7 @@ export class StaticSampleView extends BaseSinitsaView {
 					hint1,
 					hint2,
 					hint3,
-				].map((hint) => {
-					const hintValue = hint
-						? entry.getValue(hint)?.toString()
-						: undefined;
-					if (hintValue?.startsWith("images/")) {
-						const image = this.app.vault.getFileByPath(hintValue);
-						return image
-							? this.app.vault.getResourcePath(image)
-							: hintValue;
-					}
-					return hintValue && hintValue !== "null"
-						? hintValue
-						: undefined;
-				});
+				].map((hint) => resolveHintValue(this.app, entry, hint));
 
 				const score = await this.getScore(entry.file);
 

@@ -11,6 +11,7 @@ import {
 } from "../store";
 import { generateIndices } from "../randomIndices";
 import { BaseSinitsaView } from "../BaseSinitsaView";
+import { resolveHintValue } from "../utils";
 
 export const RandomPartialViewType = "random-partial-view";
 
@@ -80,23 +81,12 @@ export class RandomPartialView extends BaseSinitsaView {
 				const entry = pickedEntries[i];
 				const [safeAnswer, safeReadings] = [answer, readings].map(
 					(hint) => {
-						const hintValue = hint
-							? entry.getValue(hint)?.toString()
-							: undefined;
-						if (hintValue?.startsWith("images/")) {
-							const image =
-								this.app.vault.getFileByPath(hintValue);
-							return image
-								? this.app.vault.getResourcePath(image)
-								: hintValue;
-						}
+						const hintValue = resolveHintValue(this.app, entry, hint);
 						if (hintValue && hintValue.split(",").length > 4) {
 							return hintValue.split(",").slice(0, 4).join(",");
 						}
 
-						return hintValue && hintValue !== "null"
-							? hintValue
-							: undefined;
+						return hintValue;
 					},
 				);
 

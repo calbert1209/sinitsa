@@ -10,6 +10,7 @@ import { RandomViewApp } from "../App";
 import { Item, randomItemsSignal } from "../store";
 import { generateIndices } from "../randomIndices";
 import { BaseSinitsaView } from "../BaseSinitsaView";
+import { resolveHintValue } from "../utils";
 
 export const RandomSampleViewType = "random-sample-view";
 
@@ -79,20 +80,7 @@ export class RandomSampleView extends BaseSinitsaView {
 					hint1,
 					hint2,
 					hint3,
-				].map((hint) => {
-					const hintValue = hint
-						? entry.getValue(hint)?.toString()
-						: undefined;
-					if (hintValue?.startsWith("images/")) {
-						const image = this.app.vault.getFileByPath(hintValue);
-						return image
-							? this.app.vault.getResourcePath(image)
-							: hintValue;
-					}
-					return hintValue && hintValue !== "null"
-						? hintValue
-						: undefined;
-				});
+				].map((hint) => resolveHintValue(this.app, entry, hint));
 
 				const score = await this.getScore(entry.file);
 
