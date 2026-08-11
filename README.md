@@ -4,7 +4,7 @@ An Obsidian plugin that provides custom **Base Views** to display random or stat
 
 ## Features
 
-This plugin registers two custom Base Views:
+This plugin registers three custom Base Views:
 
 ### 1. Random Sample View
 * **Seeded Shuffle:** Deterministically selects a random sample of notes/items from the bases group based on a seed.
@@ -18,15 +18,29 @@ This plugin registers two custom Base Views:
 * **Hint Details:** Displays configured hints (Hint 1, Hint 2, and Hint 3) on the item cards.
 * **Score Panel & Navigation:** Provides the same note navigation and score adjustment footer as the Random Sample view.
 
+### 3. Partial Reading View
+* **Obfuscated Reading Card:** Shows an obfuscated readings sequence (revealing only a single character at a designated index from the answer) on one slide, and the full answer on the other. Use the left/right chevrons to switch slides.
+* **Seeded Shuffle:** Deterministically selects a random sample of items based on a seed.
+* **Interactive Shuffle:** Click the **Shuffle** button to update the seed and get a new random subset of notes.
+* **Score Panel & Navigation:** Note navigation and score adjustments are fully supported.
+
 ---
 
 ## View Options
 
-When configuring the **Random Sample** or **Static Sample** view in a Base query, you can specify:
+When configuring the views in a Base query, you can specify:
+
+### For Random Sample & Static Sample Views:
 * **Hint 1:** The primary property to show (defaults to `file.basename`).
 * **Hint 2:** A secondary property (optional).
 * **Hint 3:** A tertiary property (optional).
 * **Count:** Slider controlling the number of random samples to display (from `1` to `20`, defaults to `5`; *Random Sample view only*).
+
+### For Partial Reading View:
+* **Answer:** The property containing the correct answer text (defaults to `file.basename`).
+* **Readings:** The property containing a comma-separated list of characters representing the reading (defaults to `-,-,-,-`).
+* **Revealed Char Index:** A dropdown selection (0, 1, 2, or 3) indicating which character index in the reading is revealed from the answer.
+* **Count:** Slider controlling the number of random samples to display (from `1` to `20`, defaults to `5`).
 
 ---
 

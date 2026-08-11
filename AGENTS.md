@@ -48,14 +48,15 @@ npm run test
 - **Actual file structure**:
   ```
   src/
-    main.ts                   # Plugin entry point (registers Random Sample and Static Sample views)
+    main.ts                   # Plugin entry point (registers Random Sample, Static Sample, and Partial Reading views)
     store.ts                  # State management using Preact signals
     App.tsx                   # Main Preact apps for views
-    components/               # Shared components (Carousel, ScoreControl, Header)
+    components/               # Shared components (Carousel, ScoreControl, Header, ObfuscatedReading)
     Icons/                    # Custom SVG Icons (Dice, Chevrons, etc.)
-    RandomSampleView/         # View logic and fallback components for Random Sample View
-    StaticSampleView/         # View logic and fallback components for Static Sample View
-    ViewOption/               # Defines configuration options (Hint 1/2/3, Count slider)
+    RandomSampleView/         # View logic and components for Random Sample View
+    StaticSampleView/         # View logic and components for Static Sample View
+    RandomPartialView/        # View logic for Partial Reading View
+    ViewOption/               # Defines configuration options (Hint 1/2/3, Count slider, readings, index)
     randomIndices/            # Seeds and generates deterministic random indices
     static/                   # Contains static assets (manifest.json, styles.css) copied to build dist
   ```
