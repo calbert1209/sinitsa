@@ -12,10 +12,8 @@ import { getObfuscatedViewOptionValue } from "../ViewOption";
 import { createElement, render } from "preact";
 import { ObfuscatedViewApp } from "../App";
 import {
-	Item,
 	ObfuscatedItem,
 	obfuscatedItemsSignal,
-	randomItemsSignal,
 } from "../store";
 import { generateIndices } from "../randomIndices";
 
@@ -69,8 +67,8 @@ export class RandomPartialView extends BasesView implements HoverParent {
 	private onChangeScore = async (index: number, file: TFile, d: number) => {
 		const score = await this.changeScore(file, d);
 
-		randomItemsSignal.value = randomItemsSignal.value.map(
-			(item: Item, i: number) => {
+		obfuscatedItemsSignal.value = obfuscatedItemsSignal.value.map(
+			(item: ObfuscatedItem, i: number) => {
 				if (i === index) {
 					return {
 						...item,
