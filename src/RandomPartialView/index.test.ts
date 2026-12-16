@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { Signal } from "@preact/signals";
 import type { BasesEntry, TFile } from "obsidian";
 import { RandomPartialView, RandomPartialViewType } from ".";
 import { generateIndices } from "../randomIndices";
-import { obfuscatedItemsSignal } from "../store";
+import type { ObfuscatedItem } from "../store";
 import {
 	createMockApp,
 	createMockConfig,
@@ -15,12 +16,15 @@ import {
 
 type CreateViewOptions = {
 	seed?: number;
+	seeds?: Record<string, number>;
 	config?: Record<string, unknown>;
 	groups?: BasesEntry[][];
 	frontmatter?: Record<string, Record<string, unknown>>;
 	vaultFiles?: Record<string, TFile>;
 	saveSettingsImpl?: () => Promise<void>;
 };
+
+const mountedViews: RandomPartialView[] = [];
 
 function createView(options: CreateViewOptions = {}) {
 	const parentEl = document.createElement("div");
@@ -30,6 +34,9 @@ function createView(options: CreateViewOptions = {}) {
 	});
 	const controller = createMockController();
 	const settingsStore = createMockSettingsStore(options.seed);
+	if (options.seeds) {
+		settingsStore.settings.seeds = { ...options.seeds };
+	}
 	if (options.saveSettingsImpl) {
 		settingsStore.saveSettings = vi.fn(options.saveSettingsImpl);
 	}
@@ -38,6 +45,7 @@ function createView(options: CreateViewOptions = {}) {
 	view.app = mockApp.app;
 	view.config = createMockConfig(options.config);
 	view.data = createMockQueryResult(options.groups ?? []);
+	mountedViews.push(view);
 
 	return {
 		view,
@@ -45,6 +53,12 @@ function createView(options: CreateViewOptions = {}) {
 		mockApp,
 		settingsStore,
 	};
+}
+
+function getItems(view: RandomPartialView): ObfuscatedItem[] {
+	return (
+		view as unknown as { itemsSignal: Signal<ObfuscatedItem[]> }
+	).itemsSignal.value;
 }
 
 function getShuffleButton(parentEl: HTMLElement): HTMLButtonElement {
@@ -60,6 +74,9 @@ function getShuffleButton(parentEl: HTMLElement): HTMLButtonElement {
 
 describe("RandomPartialView", () => {
 	afterEach(() => {
+		while (mountedViews.length > 0) {
+			mountedViews.pop()?.onunload();
+		}
 		vi.restoreAllMocks();
 	});
 
@@ -70,12 +87,12 @@ describe("RandomPartialView", () => {
 		expect(view.type).toBe("random-partial-view");
 	});
 
-	it("onload() mounts ObfuscatedViewApp inside containerEl with .bases-list-group and Shuffle button", () => {
+	it("onload() mounts ObfuscatedViewApp inside .sinitsa-view-container with .bases-list-group and Shuffle button, and onunload() unmounts it", () => {
 		const { view, parentEl } = createView();
 
 		view.onload();
 
-		const containerEl = parentEl.querySelector(".bases-example-view-container");
+		const containerEl = parentEl.querySelector(".sinitsa-view-container");
 		expect(containerEl).not.toBeNull();
 
 		const listGroup = containerEl?.querySelector(".bases-list-group");
@@ -83,10 +100,15 @@ describe("RandomPartialView", () => {
 
 		const shuffleButton = getShuffleButton(parentEl);
 		expect(shuffleButton.textContent).toContain("Shuffle");
+
+		view.onunload();
+
+		expect(containerEl?.querySelector(".bases-list-group")).toBeNull();
+		expect(containerEl?.innerHTML).toBe("");
 	});
 
 	describe("onDataUpdated()", () => {
-		it("deterministically samples min(count, entries.length) entries using settings.seed, resolves answer/readings, sets index, and loads frontmatter score", async () => {
+		it("deterministically samples min(count, entries.length) entries using settings.seed, resolves answer/readings, sets index, loads frontmatter score, and renders DOM", async () => {
 			const files = [
 				createMockFile("notes/a.md"),
 				createMockFile("notes/b.md"),
@@ -102,7 +124,7 @@ describe("RandomPartialView", () => {
 			);
 			const seed = 1977;
 			const count = 3;
-			const { view, settingsStore } = createView({
+			const { view, parentEl, settingsStore } = createView({
 				seed,
 				config: {
 					answer: "answerProp",
@@ -120,6 +142,7 @@ describe("RandomPartialView", () => {
 				},
 			});
 
+			view.onload();
 			await view.onDataUpdated();
 
 			const expectedIndices = generateIndices(seed, count, entries.length);
@@ -131,8 +154,8 @@ describe("RandomPartialView", () => {
 				"notes/e.md": 0,
 			};
 
-			expect(obfuscatedItemsSignal.value).toHaveLength(count);
-			expect(obfuscatedItemsSignal.value).toEqual(
+			expect(getItems(view)).toHaveLength(count);
+			expect(getItems(view)).toEqual(
 				expectedIndices.map((idx) => ({
 					answer: `ans-${idx}`,
 					readings: `r0-${idx},r1-${idx},r2-${idx},r3-${idx}`,
@@ -142,11 +165,25 @@ describe("RandomPartialView", () => {
 				})),
 			);
 
-			const firstRun = [...obfuscatedItemsSignal.value];
+			const renderedTexts = Array.from(
+				parentEl.querySelectorAll(".base-list-entry-text-inner"),
+			).map((el) => el.textContent);
+			expect(renderedTexts).toEqual(
+				expectedIndices.map((idx) => `r0-${idx}r1-${idx}sr3-${idx}`),
+			);
+
+			const renderedScores = Array.from(
+				parentEl.querySelectorAll(".base-list-entry-score"),
+			).map((el) => el.textContent);
+			expect(renderedScores).toEqual(
+				expectedIndices.map((idx) => String(expectedScores[files[idx].path])),
+			);
+
+			const firstRun = [...getItems(view)];
 
 			// Re-running with the same seed yields the exact same items and order.
 			await view.onDataUpdated();
-			expect(obfuscatedItemsSignal.value).toEqual(firstRun);
+			expect(getItems(view)).toEqual(firstRun);
 
 			// Changing the seed changes the sampled indices deterministically.
 			const nextSeed = 42;
@@ -155,7 +192,7 @@ describe("RandomPartialView", () => {
 
 			const nextIndices = generateIndices(nextSeed, count, entries.length);
 			expect(nextIndices).not.toEqual(expectedIndices);
-			expect(obfuscatedItemsSignal.value.map((item) => item.file)).toEqual(
+			expect(getItems(view).map((item) => item.file)).toEqual(
 				nextIndices.map((idx) => files[idx]),
 			);
 		});
@@ -180,47 +217,66 @@ describe("RandomPartialView", () => {
 
 			await view.onDataUpdated();
 
-			expect(obfuscatedItemsSignal.value).toHaveLength(2);
+			expect(getItems(view)).toHaveLength(2);
 		});
 
-		it("applies default option values and supports index values 0 through 3", async () => {
+		it("falls back to '-,-,-,-' when readings option is unset or property value is missing, and supports index values 0 through 3", async () => {
 			const file = createMockFile("default.md");
 			const entry = createMockEntry(file, {
 				"file.basename": "default",
-				"-,-,-,-": "x,y,z,w",
 			});
 
-			const { view } = createView({
+			const { view, parentEl } = createView({
 				seed: 7,
 				config: {},
 				groups: [[entry]],
 			});
 
+			view.onload();
 			await view.onDataUpdated();
-			expect(obfuscatedItemsSignal.value).toEqual([
+
+			expect(getItems(view)).toEqual([
 				{
 					answer: "default",
-					readings: "x,y,z,w",
+					readings: "-,-,-,-",
 					index: 0,
 					score: 0,
 					file,
 				},
 			]);
+			expect(
+				parentEl.querySelector(".base-list-entry-text-inner")?.textContent,
+			).toBe("d---");
+
+			// Missing readings property on the entry also falls back to "-,-,-,-".
+			view.config = createMockConfig({ readings: "missingProp", index: "1" });
+			await view.onDataUpdated();
+			expect(getItems(view)[0].readings).toBe("-,-,-,-");
+			expect(
+				parentEl.querySelector(".base-list-entry-text-inner")?.textContent,
+			).toBe("-e--");
 
 			for (const indexStr of ["0", "1", "2", "3"] as const) {
 				view.config = createMockConfig({ index: indexStr });
 				await view.onDataUpdated();
-				expect(obfuscatedItemsSignal.value[0].index).toBe(Number(indexStr));
+				expect(getItems(view)[0].index).toBe(Number(indexStr));
 			}
 		});
 
-		it("resolves vault image paths via resolveHintValue", async () => {
+		it("resolves vault image paths via resolveHintValue without truncating app:// URLs containing commas", async () => {
 			const noteFile = createMockFile("note.md");
 			const imgFile = createMockFile("images/kanji.png");
-			const entry = createMockEntry(noteFile, {
-				answerProp: "kanji",
-				readingsProp: "images/kanji.png",
-			});
+			const commaImgFile = createMockFile("images/a,b,c,d,e.png");
+			const entries = [
+				createMockEntry(noteFile, {
+					answerProp: "kanji",
+					readingsProp: "images/kanji.png",
+				}),
+				createMockEntry(createMockFile("note2.md"), {
+					answerProp: "comma-kanji",
+					readingsProp: "images/a,b,c,d,e.png",
+				}),
+			];
 
 			const { view } = createView({
 				seed: 1,
@@ -228,20 +284,26 @@ describe("RandomPartialView", () => {
 					answer: "answerProp",
 					readings: "readingsProp",
 					index: "0",
-					count: "1",
+					count: "2",
 				},
-				groups: [[entry]],
-				vaultFiles: { "images/kanji.png": imgFile },
+				groups: [entries],
+				vaultFiles: {
+					"images/kanji.png": imgFile,
+					"images/a,b,c,d,e.png": commaImgFile,
+				},
 			});
 
 			await view.onDataUpdated();
 
-			expect(obfuscatedItemsSignal.value[0].readings).toBe(
-				"app://local/images/kanji.png",
-			);
+			const items = getItems(view);
+			const plainItem = items.find((item) => item.answer === "kanji");
+			const commaItem = items.find((item) => item.answer === "comma-kanji");
+
+			expect(plainItem?.readings).toBe("app://local/images/kanji.png");
+			expect(commaItem?.readings).toBe("app://local/images/a,b,c,d,e.png");
 		});
 
-		it("truncates comma-separated readings with > 4 segments to 4 segments while leaving answer unmodified", async () => {
+		it("truncates comma-separated non-app:// readings with > 4 segments to 4 segments while leaving answer unmodified", async () => {
 			const file1 = createMockFile("long.md");
 			const file2 = createMockFile("exact.md");
 			const entries = [
@@ -268,12 +330,8 @@ describe("RandomPartialView", () => {
 
 			await view.onDataUpdated();
 
-			const longItem = obfuscatedItemsSignal.value.find(
-				(item) => item.file === file1,
-			);
-			const exactItem = obfuscatedItemsSignal.value.find(
-				(item) => item.file === file2,
-			);
+			const longItem = getItems(view).find((item) => item.file === file1);
+			const exactItem = getItems(view).find((item) => item.file === file2);
 
 			expect(longItem).toMatchObject({
 				answer: "1,2,3,4,5,6",
@@ -285,14 +343,20 @@ describe("RandomPartialView", () => {
 			});
 		});
 
-		it("flattens multiple groupedData groups into one sample pool for obfuscatedItemsSignal.value", async () => {
+		it("flattens multiple groupedData groups into one sample pool", async () => {
 			const group1File = createMockFile("group1/a.md");
 			const group2File = createMockFile("group2/b.md");
 			const group1 = [
-				createMockEntry(group1File, { answerProp: "first", readingsProp: "1,2,3,4" }),
+				createMockEntry(group1File, {
+					answerProp: "first",
+					readingsProp: "1,2,3,4",
+				}),
 			];
 			const group2 = [
-				createMockEntry(group2File, { answerProp: "second", readingsProp: "5,6,7,8" }),
+				createMockEntry(group2File, {
+					answerProp: "second",
+					readingsProp: "5,6,7,8",
+				}),
 			];
 
 			const { view } = createView({
@@ -310,23 +374,23 @@ describe("RandomPartialView", () => {
 			const expectedIndices = generateIndices(5, 2, 2);
 			const expectedFiles = [group1File, group2File];
 			const expectedAnswers = ["first", "second"];
-			expect(obfuscatedItemsSignal.value).toHaveLength(2);
-			expect(obfuscatedItemsSignal.value.map((item) => item.file)).toEqual(
+			expect(getItems(view)).toHaveLength(2);
+			expect(getItems(view).map((item) => item.file)).toEqual(
 				expectedIndices.map((idx) => expectedFiles[idx]),
 			);
-			expect(obfuscatedItemsSignal.value.map((item) => item.answer)).toEqual(
+			expect(getItems(view).map((item) => item.answer)).toEqual(
 				expectedIndices.map((idx) => expectedAnswers[idx]),
 			);
 		});
 
-		it("clears obfuscatedItemsSignal.value to [] when groupedData is empty", async () => {
+		it("clears itemsSignal and rendered cards when groupedData is empty", async () => {
 			const initialFile = createMockFile("initial.md");
 			const initialEntry = createMockEntry(initialFile, {
 				answerProp: "kept",
 				readingsProp: "k,e,p,t",
 			});
 
-			const { view } = createView({
+			const { view, parentEl } = createView({
 				seed: 5,
 				config: {
 					answer: "answerProp",
@@ -336,18 +400,188 @@ describe("RandomPartialView", () => {
 				groups: [[initialEntry]],
 			});
 
+			view.onload();
 			await view.onDataUpdated();
-			expect(obfuscatedItemsSignal.value).toHaveLength(1);
+			expect(getItems(view)).toHaveLength(1);
+			expect(parentEl.querySelectorAll(".custom_view_card")).toHaveLength(1);
 
 			view.data = createMockQueryResult([]);
 			await view.onDataUpdated();
 
-			expect(obfuscatedItemsSignal.value).toEqual([]);
+			expect(getItems(view)).toEqual([]);
+			expect(parentEl.querySelectorAll(".custom_view_card")).toHaveLength(0);
+		});
+
+		it("ignores stale concurrent onDataUpdated() completions when a newer update has started", async () => {
+			const fileSlow = createMockFile("slow.md");
+			const fileFast = createMockFile("fast.md");
+
+			const { view, parentEl } = createView({
+				seed: 1,
+				config: {
+					answer: "answerProp",
+					readings: "readingsProp",
+					index: "0",
+					count: "1",
+				},
+				groups: [
+					[
+						createMockEntry(fileSlow, {
+							answerProp: "stale-answer",
+							readingsProp: "s,t,a,l",
+						}),
+					],
+				],
+			});
+
+			let resolveSlowScore!: (score: number) => void;
+			const slowScorePromise = new Promise<number>((resolve) => {
+				resolveSlowScore = resolve;
+			});
+
+			const getScoreSpy = vi
+				.spyOn(
+					view as unknown as {
+						getScore: (file: TFile) => Promise<number>;
+					},
+					"getScore",
+				)
+				.mockReturnValueOnce(slowScorePromise)
+				.mockResolvedValueOnce(88);
+
+			view.onload();
+
+			const staleUpdatePromise = view.onDataUpdated();
+
+			// Start a newer update before the first one finishes resolving getScore.
+			view.data = createMockQueryResult([
+				[
+					createMockEntry(fileFast, {
+						answerProp: "fresh-answer",
+						readingsProp: "f,r,e,s",
+					}),
+				],
+			]);
+			await view.onDataUpdated();
+
+			expect(getScoreSpy).toHaveBeenCalledTimes(2);
+			expect(getItems(view)).toEqual([
+				{
+					answer: "fresh-answer",
+					readings: "f,r,e,s",
+					index: 0,
+					score: 88,
+					file: fileFast,
+				},
+			]);
+
+			// Now let the older update finish; it must not overwrite the newer state.
+			resolveSlowScore(11);
+			await staleUpdatePromise;
+
+			expect(getItems(view)).toEqual([
+				{
+					answer: "fresh-answer",
+					readings: "f,r,e,s",
+					index: 0,
+					score: 88,
+					file: fileFast,
+				},
+			]);
+			expect(
+				parentEl.querySelector(".base-list-entry-text-inner")?.textContent,
+			).toBe("fres");
+			expect(
+				parentEl.querySelector(".base-list-entry-score")?.textContent,
+			).toBe("88");
+		});
+	});
+
+	describe("multi-instance isolation", () => {
+		it("keeps itemsSignal and DOM isolated across multiple RandomPartialView instances", async () => {
+			const fileA = createMockFile("a.md");
+			const fileB = createMockFile("b.md");
+
+			const instanceA = createView({
+				seed: 1,
+				config: {
+					answer: "answerProp",
+					readings: "readingsProp",
+					index: "0",
+					count: "1",
+				},
+				groups: [
+					[
+						createMockEntry(fileA, {
+							answerProp: "Alpha",
+							readingsProp: "a,l,p,h",
+						}),
+					],
+				],
+				frontmatter: { "a.md": { score: 15 } },
+			});
+
+			const instanceB = createView({
+				seed: 2,
+				config: {
+					answer: "answerProp",
+					readings: "readingsProp",
+					index: "0",
+					count: "1",
+				},
+				groups: [
+					[
+						createMockEntry(fileB, {
+							answerProp: "Beta",
+							readingsProp: "b,e,t,a",
+						}),
+					],
+				],
+				frontmatter: { "b.md": { score: 40 } },
+			});
+
+			instanceA.view.onload();
+			instanceB.view.onload();
+
+			await instanceA.view.onDataUpdated();
+			await instanceB.view.onDataUpdated();
+
+			expect(getItems(instanceA.view)).toHaveLength(1);
+			expect(getItems(instanceA.view)[0].file).toBe(fileA);
+			expect(getItems(instanceB.view)).toHaveLength(1);
+			expect(getItems(instanceB.view)[0].file).toBe(fileB);
+
+			expect(
+				instanceA.parentEl.querySelector(".base-list-entry-text-inner")
+					?.textContent,
+			).toBe("Alph");
+			expect(
+				instanceB.parentEl.querySelector(".base-list-entry-text-inner")
+					?.textContent,
+			).toBe("Beta");
+
+			// Mutating score in instanceA does not affect instanceB.
+			const plusFiveA = instanceA.parentEl.querySelectorAll(
+				".base-list-score-adjust-button",
+			)[3] as HTMLButtonElement;
+			plusFiveA.click();
+
+			await vi.waitFor(() => {
+				expect(getItems(instanceA.view)[0].score).toBe(20);
+			});
+
+			expect(getItems(instanceB.view)[0].score).toBe(40);
+			expect(
+				instanceA.parentEl.querySelector(".base-list-entry-score")?.textContent,
+			).toBe("20");
+			expect(
+				instanceB.parentEl.querySelector(".base-list-entry-score")?.textContent,
+			).toBe("40");
 		});
 	});
 
 	describe("onShuffle()", () => {
-		it("updates settings.seed with Date.now(), calls saveSettings(), and triggers onDataUpdated()", async () => {
+		it("updates settings.seeds[random-partial-view] with Date.now(), calls saveSettings(), and refreshes items and DOM", async () => {
 			const files = [
 				createMockFile("a.md"),
 				createMockFile("b.md"),
@@ -363,6 +597,7 @@ describe("RandomPartialView", () => {
 
 			const { view, parentEl, settingsStore } = createView({
 				seed: 1977,
+				seeds: { "random-sample-view": 888 },
 				config: {
 					answer: "answerProp",
 					readings: "readingsProp",
@@ -379,16 +614,27 @@ describe("RandomPartialView", () => {
 			view.onload();
 			getShuffleButton(parentEl).click();
 
-			expect(settingsStore.settings.seed).toBe(newSeed);
+			expect(settingsStore.settings.seed).toBe(1977);
+			expect(settingsStore.settings.seeds).toEqual({
+				"random-sample-view": 888,
+				[RandomPartialViewType]: newSeed,
+			});
 			expect(settingsStore.saveSettings).toHaveBeenCalledTimes(1);
-			expect(onDataUpdatedSpy).toHaveBeenCalledTimes(1);
 
 			const expectedIndices = generateIndices(newSeed, 2, entries.length);
 			await vi.waitFor(() => {
-				expect(obfuscatedItemsSignal.value.map((item) => item.file)).toEqual(
+				expect(onDataUpdatedSpy).toHaveBeenCalledTimes(1);
+				expect(getItems(view).map((item) => item.file)).toEqual(
 					expectedIndices.map((idx) => files[idx]),
 				);
 			});
+
+			const renderedTexts = Array.from(
+				parentEl.querySelectorAll(".base-list-entry-text-inner"),
+			).map((el) => el.textContent);
+			expect(renderedTexts).toEqual(
+				expectedIndices.map((idx) => `ar2-${idx}r3-${idx}r4-${idx}`),
+			);
 		});
 
 		it("catches rejected saveSettings() errors via console.error while still updating data", async () => {
@@ -420,13 +666,13 @@ describe("RandomPartialView", () => {
 
 			await vi.waitFor(() => {
 				expect(consoleErrorSpy).toHaveBeenCalledWith(saveError);
-				expect(obfuscatedItemsSignal.value).toHaveLength(1);
+				expect(getItems(view)).toHaveLength(1);
 			});
 		});
 	});
 
 	describe("onChangeScore()", () => {
-		it("calls changeScore and updates only the targeted item's score in obfuscatedItemsSignal.value", async () => {
+		it("calls changeScore and updates only the targeted item's score in itemsSignal and DOM", async () => {
 			const fileA = createMockFile("a.md");
 			const fileB = createMockFile("b.md");
 			const entries = [
@@ -458,9 +704,7 @@ describe("RandomPartialView", () => {
 			view.onload();
 			await view.onDataUpdated();
 
-			const initialItems = obfuscatedItemsSignal.value.map((item) => ({
-				...item,
-			}));
+			const initialItems = getItems(view).map((item) => ({ ...item }));
 			expect(initialItems).toHaveLength(2);
 
 			const cards = parentEl.querySelectorAll(".custom_view_card");
@@ -477,11 +721,11 @@ describe("RandomPartialView", () => {
 			plusFiveButton.click();
 
 			await vi.waitFor(() => {
-				expect(obfuscatedItemsSignal.value[1].score).toBe(expectedUpdatedScore);
+				expect(getItems(view)[1].score).toBe(expectedUpdatedScore);
 			});
 
 			// Untargeted item remains completely unchanged.
-			expect(obfuscatedItemsSignal.value[0]).toEqual(initialItems[0]);
+			expect(getItems(view)[0]).toEqual(initialItems[0]);
 
 			// Frontmatter was updated only for the targeted file.
 			expect(

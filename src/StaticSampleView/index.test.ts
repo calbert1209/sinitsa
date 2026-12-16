@@ -1,8 +1,9 @@
+import type { Signal } from "@preact/signals";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { render } from "preact";
 import { TFile } from "obsidian";
 import { StaticSampleView, StaticSampleViewType } from "./index";
-import { staticItemsSignal } from "../store";
+import type { Item } from "../store";
 import {
 	createMockApp,
 	createMockConfig,
@@ -13,6 +14,20 @@ import {
 	createMockSettingsStore,
 	MockAppContext,
 } from "../../test/factories";
+
+function getItems(view: StaticSampleView): Item[] {
+	return (view as unknown as { itemsSignal: Signal<Item[]> }).itemsSignal.value;
+}
+
+function getContainer(parentEl: HTMLElement): HTMLElement {
+	const container = parentEl.querySelector(
+		".sinitsa-view-container",
+	) as HTMLElement | null;
+	if (!container) {
+		throw new Error("Expected .sinitsa-view-container to exist");
+	}
+	return container;
+}
 
 function createView(options?: {
 	frontmatter?: Record<string, Record<string, unknown>>;
@@ -38,6 +53,7 @@ function createView(options?: {
 	return {
 		view,
 		parentEl,
+		container: getContainer(parentEl),
 		appCtx,
 		settingsStore,
 	};
@@ -62,31 +78,25 @@ describe("StaticSampleView", () => {
 		expect(view.type).toBe("static-sample-view");
 	});
 
-	it("onload() mounts StaticViewApp inside containerEl", () => {
-		const { view, parentEl } = createView();
-		const container = parentEl.querySelector(
-			".bases-example-view-container",
-		) as HTMLElement | null;
-		expect(container).not.toBeNull();
-		if (container) {
-			mountedContainers.push(container);
-		}
+	it("onload() mounts StaticViewApp inside .sinitsa-view-container", () => {
+		const { view, container } = createView();
+		mountedContainers.push(container);
 
 		view.onload();
 
-		const listGroup = container?.querySelector(".bases-list-group");
+		const listGroup = container.querySelector(".bases-list-group");
 		expect(listGroup).not.toBeNull();
 		expect(
-			container?.querySelector(".bases-list-group-header"),
+			container.querySelector(".bases-list-group-header"),
 		).not.toBeNull();
 		// StaticViewApp renders Header without onShuffle, so no Shuffle button
-		const buttons = Array.from(container?.querySelectorAll("button") ?? []);
+		const buttons = Array.from(container.querySelectorAll("button"));
 		expect(
 			buttons.find((btn) => btn.textContent?.includes("Shuffle")),
 		).toBeUndefined();
 	});
 
-	it("onDataUpdated() maps all entries in group order, resolves hints and scores, and updates staticItemsSignal.value", async () => {
+	it("onDataUpdated() maps all entries in group order, resolves hints and scores, and renders cards", async () => {
 		const imageFile = createMockFile("images/static.png");
 		const file1 = createMockFile("notes/first.md");
 		const file2 = createMockFile("notes/second.md");
@@ -109,7 +119,7 @@ describe("StaticSampleView", () => {
 			}),
 		];
 
-		const { view } = createView({
+		const { view, container } = createView({
 			frontmatter: {
 				"notes/first.md": { score: 15 },
 				"notes/second.md": {},
@@ -126,10 +136,12 @@ describe("StaticSampleView", () => {
 			},
 			groups: [entries],
 		});
+		mountedContainers.push(container);
+		view.onload();
 
 		await view.onDataUpdated();
 
-		expect(staticItemsSignal.value).toEqual([
+		expect(getItems(view)).toEqual([
 			{
 				file: file1,
 				hint1: "First",
@@ -152,9 +164,35 @@ describe("StaticSampleView", () => {
 				score: 90,
 			},
 		]);
+
+		const cards = Array.from(container.querySelectorAll(".custom_view_card"));
+		expect(cards).toHaveLength(3);
+		expect(
+			cards.map((card) =>
+				card.querySelector(".base-list-entry-text-inner")?.textContent,
+			),
+		).toEqual(["First", "Second", "Third"]);
+		expect(
+			cards.map((card) =>
+				card.querySelector(".base-list-entry-score")?.textContent,
+			),
+		).toEqual(["15", "0", "90"]);
+
+		// Advance the carousel on the first card to verify resolved vault image rendering
+		const nextBtn = cards[0].querySelectorAll(
+			".base-list-entry-body-button",
+		)[1] as HTMLButtonElement;
+		nextBtn.click();
+		await vi.waitFor(() => {
+			const img = cards[0].querySelector(
+				"img.base-list-entry-image",
+			) as HTMLImageElement | null;
+			expect(img).not.toBeNull();
+			expect(img?.getAttribute("src")).toBe("app://local/images/static.png");
+		});
 	});
 
-	it("onChangeScore() updates frontmatter score and only the targeted item in staticItemsSignal.value", async () => {
+	it("onChangeScore() updates frontmatter score and only the targeted item in itemsSignal and rendered DOM", async () => {
 		const file1 = createMockFile("first.md");
 		const file2 = createMockFile("second.md");
 		const entries = [
@@ -162,7 +200,7 @@ describe("StaticSampleView", () => {
 			createMockEntry(file2, { "note.title": "Second" }),
 		];
 
-		const { view, parentEl, appCtx } = createView({
+		const { view, container, appCtx } = createView({
 			frontmatter: {
 				"first.md": { score: 20 },
 				"second.md": { score: 60 },
@@ -172,9 +210,6 @@ describe("StaticSampleView", () => {
 			},
 			groups: [entries],
 		});
-		const container = parentEl.querySelector(
-			".bases-example-view-container",
-		) as HTMLElement;
 		mountedContainers.push(container);
 
 		view.onload();
@@ -191,7 +226,10 @@ describe("StaticSampleView", () => {
 		minusOneButton.click();
 
 		await vi.waitFor(() => {
-			expect(staticItemsSignal.value[1].score).toBe(59);
+			expect(getItems(view)[1].score).toBe(59);
+			expect(
+				cards[1].querySelector(".base-list-entry-score")?.textContent,
+			).toBe("59");
 		});
 
 		expect(appCtx.processFrontMatter).toHaveBeenCalledWith(
@@ -200,7 +238,10 @@ describe("StaticSampleView", () => {
 		);
 		expect(appCtx.frontmatterByPath.get("second.md")?.score).toBe(59);
 		expect(appCtx.frontmatterByPath.get("first.md")?.score).toBe(20);
-		expect(staticItemsSignal.value[0]).toEqual({
+		expect(cards[0].querySelector(".base-list-entry-score")?.textContent).toBe(
+			"20",
+		);
+		expect(getItems(view)[0]).toEqual({
 			file: file1,
 			hint1: "First",
 			hint2: undefined,
@@ -209,7 +250,7 @@ describe("StaticSampleView", () => {
 		});
 	});
 
-	it("flattens multiple groupedData groups in order into staticItemsSignal.value", async () => {
+	it("flattens multiple groupedData groups in order", async () => {
 		const group1File = createMockFile("group1.md");
 		const group2File = createMockFile("group2.md");
 
@@ -229,7 +270,7 @@ describe("StaticSampleView", () => {
 
 		await view.onDataUpdated();
 
-		expect(staticItemsSignal.value).toEqual([
+		expect(getItems(view)).toEqual([
 			{
 				file: group1File,
 				hint1: "Group 1",
@@ -247,9 +288,9 @@ describe("StaticSampleView", () => {
 		]);
 	});
 
-	it("clears staticItemsSignal.value to [] when groupedData is empty", async () => {
+	it("clears items and rendered cards when groupedData is empty", async () => {
 		const existingFile = createMockFile("existing.md");
-		const { view } = createView({
+		const { view, container } = createView({
 			frontmatter: {
 				"existing.md": { score: 42 },
 			},
@@ -258,13 +299,167 @@ describe("StaticSampleView", () => {
 			},
 			groups: [[createMockEntry(existingFile, { "note.title": "Existing" })]],
 		});
+		mountedContainers.push(container);
+		view.onload();
 
 		await view.onDataUpdated();
-		expect(staticItemsSignal.value).toHaveLength(1);
+		expect(getItems(view)).toHaveLength(1);
+		expect(container.querySelectorAll(".custom_view_card")).toHaveLength(1);
 
 		view.data = createMockQueryResult([]);
 		await view.onDataUpdated();
 
-		expect(staticItemsSignal.value).toEqual([]);
+		expect(getItems(view)).toEqual([]);
+		expect(container.querySelectorAll(".custom_view_card")).toHaveLength(0);
+	});
+
+	it("keeps items and score updates completely independent across two mounted StaticSampleView instances", async () => {
+		const fileA = createMockFile("a.md");
+		const fileB = createMockFile("b.md");
+
+		const viewA = createView({
+			frontmatter: { "a.md": { score: 10 } },
+			configValues: { hint1: "note.title" },
+			groups: [[createMockEntry(fileA, { "note.title": "Static A" })]],
+		});
+		const viewB = createView({
+			frontmatter: { "b.md": { score: 70 } },
+			configValues: { hint1: "note.title" },
+			groups: [[createMockEntry(fileB, { "note.title": "Static B" })]],
+		});
+
+		mountedContainers.push(viewA.container, viewB.container);
+		viewA.view.onload();
+		viewB.view.onload();
+
+		await viewA.view.onDataUpdated();
+		await viewB.view.onDataUpdated();
+
+		expect(
+			viewA.container.querySelector(".base-list-entry-text-inner")?.textContent,
+		).toBe("Static A");
+		expect(
+			viewB.container.querySelector(".base-list-entry-text-inner")?.textContent,
+		).toBe("Static B");
+
+		// Click -5 on viewA only
+		const minusFiveA = viewA.container.querySelectorAll(
+			".base-list-score-adjust-button",
+		)[0] as HTMLButtonElement;
+		minusFiveA.click();
+
+		await vi.waitFor(() => {
+			expect(
+				viewA.container.querySelector(".base-list-entry-score")?.textContent,
+			).toBe("5");
+		});
+
+		expect(getItems(viewA.view)).toEqual([
+			{
+				file: fileA,
+				hint1: "Static A",
+				hint2: undefined,
+				hint3: undefined,
+				score: 5,
+			},
+		]);
+		expect(getItems(viewB.view)).toEqual([
+			{
+				file: fileB,
+				hint1: "Static B",
+				hint2: undefined,
+				hint3: undefined,
+				score: 70,
+			},
+		]);
+		expect(
+			viewB.container.querySelector(".base-list-entry-score")?.textContent,
+		).toBe("70");
+	});
+
+	it("onunload() unmounts Preact cleanly and empties containerEl", async () => {
+		const file = createMockFile("note.md");
+		const { view, container } = createView({
+			configValues: { hint1: "note.title" },
+			groups: [[createMockEntry(file, { "note.title": "Hello" })]],
+		});
+		mountedContainers.push(container);
+
+		view.onload();
+		await view.onDataUpdated();
+		expect(container.querySelectorAll(".custom_view_card")).toHaveLength(1);
+		expect(container.innerHTML).not.toBe("");
+
+		view.onunload();
+
+		expect(container.innerHTML).toBe("");
+	});
+
+	it("ignores stale slower onDataUpdated() runs when a newer update finishes first", async () => {
+		const staleFile = createMockFile("stale.md");
+		const freshFile = createMockFile("fresh.md");
+
+		const { view, container } = createView({
+			frontmatter: {
+				"stale.md": { score: 11 },
+				"fresh.md": { score: 88 },
+			},
+			configValues: { hint1: "note.title" },
+			groups: [[createMockEntry(staleFile, { "note.title": "Stale" })]],
+		});
+		mountedContainers.push(container);
+		view.onload();
+
+		let resolveStaleScore!: (value: number) => void;
+		const staleScorePromise = new Promise<number>((resolve) => {
+			resolveStaleScore = resolve;
+		});
+
+		vi.spyOn(
+			view as unknown as { getScore: (file: TFile) => Promise<number> },
+			"getScore",
+		)
+			.mockImplementationOnce(() => staleScorePromise)
+			.mockImplementationOnce(async () => 88);
+
+		const staleUpdate = view.onDataUpdated();
+
+		view.data = createMockQueryResult([
+			[createMockEntry(freshFile, { "note.title": "Fresh" })],
+		]);
+		const freshUpdate = view.onDataUpdated();
+
+		await freshUpdate;
+		expect(getItems(view)).toEqual([
+			{
+				file: freshFile,
+				hint1: "Fresh",
+				hint2: undefined,
+				hint3: undefined,
+				score: 88,
+			},
+		]);
+		expect(
+			container.querySelector(".base-list-entry-text-inner")?.textContent,
+		).toBe("Fresh");
+
+		resolveStaleScore(11);
+		await staleUpdate;
+
+		expect(getItems(view)).toEqual([
+			{
+				file: freshFile,
+				hint1: "Fresh",
+				hint2: undefined,
+				hint3: undefined,
+				score: 88,
+			},
+		]);
+		expect(
+			container.querySelector(".base-list-entry-text-inner")?.textContent,
+		).toBe("Fresh");
+		expect(
+			container.querySelector(".base-list-entry-score")?.textContent,
+		).toBe("88");
 	});
 });

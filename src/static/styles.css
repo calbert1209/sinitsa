@@ -12,6 +12,10 @@
 	gap: 5px;
 }
 
+.sinitsa-view-container {
+	width: 100%;
+}
+
 .bases-list-entry-body {
 	padding: 12px 20px;
 	width: 100%;
@@ -19,7 +23,7 @@
 	justify-content: space-between;
 	align-items: center;
 	gap: 20px;
-	height: var(--image-max-height);
+	min-height: var(--image-max-height);
 }
 
 .base-list-entry-body-button {
@@ -42,8 +46,10 @@
 }
 
 .base-list-entry-image {
-	width: calc(var(--image-max-height) * 2);
-	height: var(--image-max-height);
+	width: min(100%, calc(var(--image-max-height) * 2));
+	max-width: 100%;
+	height: auto;
+	max-height: var(--image-max-height);
 	object-fit: cover;
 }
 
@@ -59,20 +65,13 @@
 
 .base-list-entry-score {
 	font-size: medium;
-	width: 2em;
+	min-width: 2.5em;
 	display: flex;
 	justify-content: center;
 }
 
 .base-list-score-adjust-button {
 	padding: 7px;
-}
-
-.no-decoration {
-	list-style: none;
-	padding-inline-start: unset;
-	padding: 10px;
-	margin-block-start: initial;
 }
 
 .bases-list-group {

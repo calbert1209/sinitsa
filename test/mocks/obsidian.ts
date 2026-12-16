@@ -26,6 +26,8 @@ export abstract class BasesView {
 	allProperties: unknown[] = [];
 
 	constructor(_controller: QueryController) {}
+
+	onunload(): void {}
 }
 
 export abstract class Plugin {

@@ -1,34 +1,27 @@
 import { TFile } from "obsidian";
-import { getStaticViewOptionValue } from "../ViewOption";
 import { createElement, render } from "preact";
 import { StaticViewApp } from "../App";
-import { Item, staticItemsSignal } from "../store";
 import { BaseSinitsaView } from "../BaseSinitsaView";
+import { createItemsSignal, Item } from "../store";
 import { resolveHintValue } from "../utils";
+import { getStaticViewOptionValue } from "../ViewOption";
 
 export const StaticSampleViewType = "static-sample-view";
 
 export class StaticSampleView extends BaseSinitsaView {
 	readonly type = StaticSampleViewType;
+	private readonly itemsSignal = createItemsSignal<Item>();
 
-	private onChangeScore = async (index: number, file: TFile, d: number) => {
-		const score = await this.changeScore(file, d);
-
-		staticItemsSignal.value = staticItemsSignal.value.map((item: Item, i: number) => {
-			if (i === index) {
-				return {
-					...item,
-					score,
-				};
-			}
-
-			return item;
-		});
-	};
+	private onChangeScore = (
+		index: number,
+		file: TFile,
+		d: number,
+	): Promise<void> => this.updateItemScore(this.itemsSignal, index, file, d);
 
 	public onload(): void {
 		render(
 			createElement(StaticViewApp, {
+				itemsSignal: this.itemsSignal,
 				onChangeScore: this.onChangeScore,
 				onClickItem: this.onClickItem,
 			}),
@@ -37,6 +30,7 @@ export class StaticSampleView extends BaseSinitsaView {
 	}
 
 	public async onDataUpdated(): Promise<void> {
+		const token = this.nextUpdateToken();
 		const { hint1, hint2, hint3 } = getStaticViewOptionValue(this.config);
 		const entries = this.getAllEntries();
 		const items: Item[] = [];
@@ -60,6 +54,9 @@ export class StaticSampleView extends BaseSinitsaView {
 			});
 		}
 
-		staticItemsSignal.value = items;
+		if (!this.isCurrentUpdate(token)) {
+			return;
+		}
+		this.itemsSignal.value = items;
 	}
 }

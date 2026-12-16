@@ -1,7 +1,7 @@
 {
-	"name": "obsidian-sample-plugin",
+	"name": "calbert-sinitsa",
 	"version": "1.1.1",
-	"description": "This is a plugin for Obsidian (https://obsidian.md)",
+	"description": "Randomly show a sample of items in a base.",
 	"main": "main.js",
 	"scripts": {
 		"dev": "node ./scripts/esbuild.config.mjs",
@@ -13,7 +13,7 @@
 		"typecheck": "tsc --noEmit"
 	},
 	"keywords": [],
-	"author": "",
+	"author": "calbert1209",
 	"license": "MIT",
 	"devDependencies": {
 		"@testing-library/preact": "^3.2.6",

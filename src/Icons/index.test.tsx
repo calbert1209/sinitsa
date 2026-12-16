@@ -41,6 +41,7 @@ describe("Icons", () => {
 			expect(svg?.tagName.toLowerCase()).toBe("svg");
 			expect(svg?.classList.contains("svg-icon")).toBe(true);
 			expect(svg?.classList.contains(expectedClass)).toBe(true);
+			expect(svg?.getAttribute("aria-hidden")).toBe("true");
 		},
 	);
 });

@@ -1,24 +1,21 @@
 import { effect } from "@preact/signals";
-import {
-	Item,
-	ObfuscatedItem,
-	obfuscatedItemsSignal,
-	randomItemsSignal,
-	staticItemsSignal,
-} from "./store";
+import { createItemsSignal, Item, ObfuscatedItem } from "./store";
 import { createMockFile } from "../test/factories";
 
-describe("store signals", () => {
-	test("randomItemsSignal, staticItemsSignal, and obfuscatedItemsSignal start as empty arrays", () => {
-		expect(randomItemsSignal.value).toEqual([]);
-		expect(staticItemsSignal.value).toEqual([]);
-		expect(obfuscatedItemsSignal.value).toEqual([]);
+describe("createItemsSignal", () => {
+	test("starts as an empty array", () => {
+		const itemsSignal = createItemsSignal<Item>();
+		const obfuscatedSignal = createItemsSignal<ObfuscatedItem>();
+
+		expect(itemsSignal.value).toEqual([]);
+		expect(obfuscatedSignal.value).toEqual([]);
 	});
 
-	test("updating randomItemsSignal notifies subscribers and stores typed Item values", () => {
+	test("updating an Item signal notifies subscribers and stores typed Item values", () => {
+		const itemsSignal = createItemsSignal<Item>();
 		const snapshots: Item[][] = [];
 		const dispose = effect(() => {
-			snapshots.push(randomItemsSignal.value);
+			snapshots.push(itemsSignal.value);
 		});
 
 		const nextItems: Item[] = [
@@ -31,42 +28,19 @@ describe("store signals", () => {
 			},
 		];
 
-		randomItemsSignal.value = nextItems;
+		itemsSignal.value = nextItems;
 
 		dispose();
 
 		expect(snapshots).toEqual([[], nextItems]);
-		expect(randomItemsSignal.value).toEqual(nextItems);
+		expect(itemsSignal.value).toEqual(nextItems);
 	});
 
-	test("updating staticItemsSignal notifies subscribers and stores typed Item values", () => {
-		const snapshots: Item[][] = [];
-		const dispose = effect(() => {
-			snapshots.push(staticItemsSignal.value);
-		});
-
-		const nextItems: Item[] = [
-			{
-				hint1: "言葉",
-				hint2: undefined,
-				hint3: "word",
-				score: 80,
-				file: createMockFile("notes/kotoba.md"),
-			},
-		];
-
-		staticItemsSignal.value = nextItems;
-
-		dispose();
-
-		expect(snapshots).toEqual([[], nextItems]);
-		expect(staticItemsSignal.value).toEqual(nextItems);
-	});
-
-	test("updating obfuscatedItemsSignal notifies subscribers and stores typed ObfuscatedItem values", () => {
+	test("updating an ObfuscatedItem signal notifies subscribers and stores typed ObfuscatedItem values", () => {
+		const obfuscatedSignal = createItemsSignal<ObfuscatedItem>();
 		const snapshots: ObfuscatedItem[][] = [];
 		const dispose = effect(() => {
-			snapshots.push(obfuscatedItemsSignal.value);
+			snapshots.push(obfuscatedSignal.value);
 		});
 
 		const nextItems: ObfuscatedItem[] = [
@@ -79,11 +53,61 @@ describe("store signals", () => {
 			},
 		];
 
-		obfuscatedItemsSignal.value = nextItems;
+		obfuscatedSignal.value = nextItems;
 
 		dispose();
 
 		expect(snapshots).toEqual([[], nextItems]);
-		expect(obfuscatedItemsSignal.value).toEqual(nextItems);
+		expect(obfuscatedSignal.value).toEqual(nextItems);
+	});
+
+	test("two created signals are independent and do not interfere", () => {
+		const signalA = createItemsSignal<Item>();
+		const signalB = createItemsSignal<Item>();
+
+		const snapshotsA: Item[][] = [];
+		const snapshotsB: Item[][] = [];
+		const disposeA = effect(() => {
+			snapshotsA.push(signalA.value);
+		});
+		const disposeB = effect(() => {
+			snapshotsB.push(signalB.value);
+		});
+
+		const itemsA: Item[] = [
+			{
+				hint1: "言葉",
+				hint2: undefined,
+				hint3: "word",
+				score: 80,
+				file: createMockFile("notes/kotoba.md"),
+			},
+		];
+		const itemsB: Item[] = [
+			{
+				hint1: "鳥",
+				hint2: "とり",
+				hint3: "bird",
+				score: 50,
+				file: createMockFile("notes/tori.md"),
+			},
+		];
+
+		signalA.value = itemsA;
+
+		expect(signalA.value).toEqual(itemsA);
+		expect(signalB.value).toEqual([]);
+		expect(snapshotsA).toEqual([[], itemsA]);
+		expect(snapshotsB).toEqual([[]]);
+
+		signalB.value = itemsB;
+
+		disposeA();
+		disposeB();
+
+		expect(signalA.value).toEqual(itemsA);
+		expect(signalB.value).toEqual(itemsB);
+		expect(snapshotsA).toEqual([[], itemsA]);
+		expect(snapshotsB).toEqual([[], itemsB]);
 	});
 });

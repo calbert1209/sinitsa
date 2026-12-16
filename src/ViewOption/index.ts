@@ -2,10 +2,13 @@ import { BasesPropertyId, BasesViewConfig, ViewOption } from "obsidian";
 
 type ViewOptionKey = "hint1" | "hint2" | "hint3" | "count";
 
-type SinitsaViewOptions = {
+export type StaticSinitsaViewOptions = {
 	hint1: BasesPropertyId;
 	hint2: BasesPropertyId | undefined;
 	hint3: BasesPropertyId | undefined;
+};
+
+type SinitsaViewOptions = StaticSinitsaViewOptions & {
 	count: number;
 };
 
@@ -84,7 +87,6 @@ export const obfuscatedViewOptions: ViewOption[] = [
 		type: "property",
 		displayName: "Readings",
 		key: obfuscatedViewOption.readings,
-		default: "-,-,-,-",
 	},
 	{
 		type: "dropdown",
@@ -100,20 +102,39 @@ export const obfuscatedViewOptions: ViewOption[] = [
 	},
 ];
 
-export const getSinitsaViewOptions = (
+const DEFAULT_COUNT = 5;
+const MIN_COUNT = 1;
+const MAX_COUNT = 20;
+
+function parseCount(raw: unknown): number {
+	const parsed = Number.parseInt(String(raw ?? DEFAULT_COUNT), 10);
+	if (Number.isNaN(parsed)) {
+		return DEFAULT_COUNT;
+	}
+	return Math.min(MAX_COUNT, Math.max(MIN_COUNT, parsed));
+}
+
+export const getStaticViewOptionValue = (
 	config: BasesViewConfig,
-): SinitsaViewOptions => {
+): StaticSinitsaViewOptions => {
 	return {
 		hint1: (config.get(viewOption.hint1) ??
 			"file.basename") as BasesPropertyId,
 		hint2: (config.get(viewOption.hint2) as BasesPropertyId) ?? undefined,
 		hint3: (config.get(viewOption.hint3) as BasesPropertyId) ?? undefined,
-		count: parseInt((config.get(viewOption.count) as string) ?? "5", 10),
+	};
+};
+
+export const getSinitsaViewOptions = (
+	config: BasesViewConfig,
+): SinitsaViewOptions => {
+	return {
+		...getStaticViewOptionValue(config),
+		count: parseCount(config.get(viewOption.count)),
 	};
 };
 
 export const getRandomViewOptionValue = getSinitsaViewOptions;
-export const getStaticViewOptionValue = getSinitsaViewOptions;
 
 const indexMap: Record<"0" | "1" | "2" | "3", 0 | 1 | 2 | 3> = {
 	"0": 0,
@@ -125,12 +146,21 @@ const indexMap: Record<"0" | "1" | "2" | "3", 0 | 1 | 2 | 3> = {
 export const getObfuscatedViewOptionValue = (
 	config: BasesViewConfig,
 ): ObfuscatedViewOptions => {
+	const rawIndex = String(
+		config.get(obfuscatedViewOption.index) ?? "0",
+	) as keyof typeof indexMap;
+	const index = Object.prototype.hasOwnProperty.call(indexMap, rawIndex)
+		? indexMap[rawIndex]
+		: 0;
+
 	return {
 		answer: (config.get(obfuscatedViewOption.answer) ??
 			"file.basename") as BasesPropertyId,
-		readings: (config.get(obfuscatedViewOption.readings) ??
-			"-,-,-,-") as BasesPropertyId,
-		index: indexMap[(config.get(obfuscatedViewOption.index) as "0" | "1" | "2" | "3") ?? "0"],
-		count: parseInt((config.get(viewOption.count) as string) ?? "5", 10),
+		readings:
+			(config.get(obfuscatedViewOption.readings) as
+				| BasesPropertyId
+				| undefined) ?? undefined,
+		index,
+		count: parseCount(config.get(viewOption.count)),
 	};
 };

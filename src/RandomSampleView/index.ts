@@ -1,41 +1,31 @@
 import { TFile } from "obsidian";
-import { getRandomViewOptionValue } from "../ViewOption";
 import { createElement, render } from "preact";
 import { RandomViewApp } from "../App";
-import { Item, randomItemsSignal } from "../store";
 import { BaseSinitsaView } from "../BaseSinitsaView";
+import { createItemsSignal, Item } from "../store";
 import { resolveHintValue } from "../utils";
+import { getRandomViewOptionValue } from "../ViewOption";
 
 export const RandomSampleViewType = "random-sample-view";
 
 export class RandomSampleView extends BaseSinitsaView {
 	readonly type = RandomSampleViewType;
+	private readonly itemsSignal = createItemsSignal<Item>();
 
-	private onChangeScore = async (index: number, file: TFile, d: number) => {
-		const score = await this.changeScore(file, d);
+	private onChangeScore = (
+		index: number,
+		file: TFile,
+		d: number,
+	): Promise<void> => this.updateItemScore(this.itemsSignal, index, file, d);
 
-		randomItemsSignal.value = randomItemsSignal.value.map((item: Item, i: number) => {
-			if (i === index) {
-				return {
-					...item,
-					score,
-				};
-			}
-
-			return item;
-		});
-	};
-
-	private onShuffle = () => {
-		this.settingsStore.settings.seed = Date.now();
-		// Intentionally firing and forgetting.
-		this.settingsStore.saveSettings().catch(console.error);
-		void this.onDataUpdated();
+	private onShuffle = (): void => {
+		void this.runShuffle();
 	};
 
 	public onload(): void {
 		render(
 			createElement(RandomViewApp, {
+				itemsSignal: this.itemsSignal,
 				onChangeScore: this.onChangeScore,
 				onClickItem: this.onClickItem,
 				onShuffle: this.onShuffle,
@@ -45,6 +35,7 @@ export class RandomSampleView extends BaseSinitsaView {
 	}
 
 	public async onDataUpdated(): Promise<void> {
+		const token = this.nextUpdateToken();
 		const { hint1, hint2, hint3, count } = getRandomViewOptionValue(
 			this.config,
 		);
@@ -70,6 +61,9 @@ export class RandomSampleView extends BaseSinitsaView {
 			});
 		}
 
-		randomItemsSignal.value = items;
+		if (!this.isCurrentUpdate(token)) {
+			return;
+		}
+		this.itemsSignal.value = items;
 	}
 }

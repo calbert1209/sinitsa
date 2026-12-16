@@ -42,9 +42,17 @@ describe("ScoreControl", () => {
 		);
 		expect(buttons).toHaveLength(4);
 
-		for (const button of Array.from(buttons)) {
+		const expectedLabels = [
+			"Decrease score by 5",
+			"Decrease score by 1",
+			"Increase score by 1",
+			"Increase score by 5",
+		];
+		Array.from(buttons).forEach((button, idx) => {
+			expect(button.getAttribute("type")).toBe("button");
+			expect(button.getAttribute("aria-label")).toBe(expectedLabels[idx]);
 			fireEvent.click(button);
-		}
+		});
 
 		expect(onChangeScore).toHaveBeenCalledTimes(4);
 		expect(onChangeScore).toHaveBeenNthCalledWith(1, index, file, -5);

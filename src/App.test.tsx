@@ -1,15 +1,12 @@
 import { fireEvent, render, waitFor } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
 import { ObfuscatedViewApp, RandomViewApp, StaticViewApp } from "./App";
-import {
-	obfuscatedItemsSignal,
-	randomItemsSignal,
-	staticItemsSignal,
-} from "./store";
+import { createItemsSignal, Item, ObfuscatedItem } from "./store";
 import { createMockFile } from "../test/factories";
 
 describe("RandomViewApp", () => {
-	it("renders Header with Shuffle button, cards from randomItemsSignal, reacts to updates, and wires callbacks", async () => {
+	it("renders Header with Shuffle button, cards from itemsSignal, reacts to updates, and wires callbacks", async () => {
+		const randomItemsSignal = createItemsSignal<Item>();
 		const file1 = createMockFile("notes/one.md");
 		const file2 = createMockFile("notes/two.md");
 		randomItemsSignal.value = [
@@ -28,6 +25,7 @@ describe("RandomViewApp", () => {
 
 		const { container, getByText } = render(
 			<RandomViewApp
+				itemsSignal={randomItemsSignal}
 				onShuffle={onShuffle}
 				onClickItem={onClickItem}
 				onChangeScore={onChangeScore}
@@ -93,7 +91,8 @@ describe("RandomViewApp", () => {
 });
 
 describe("StaticViewApp", () => {
-	it("renders Header without Shuffle button and cards from staticItemsSignal", () => {
+	it("renders Header without Shuffle button and cards from itemsSignal", () => {
+		const staticItemsSignal = createItemsSignal<Item>();
 		const file1 = createMockFile("static/a.md");
 		const file2 = createMockFile("static/b.md");
 		staticItemsSignal.value = [
@@ -118,6 +117,7 @@ describe("StaticViewApp", () => {
 
 		const { container, queryByText } = render(
 			<StaticViewApp
+				itemsSignal={staticItemsSignal}
 				onClickItem={onClickItem}
 				onChangeScore={onChangeScore}
 			/>,
@@ -152,7 +152,8 @@ describe("StaticViewApp", () => {
 });
 
 describe("ObfuscatedViewApp", () => {
-	it("renders Header with Shuffle button and ObfuscatedReading + ScoreControl cards from obfuscatedItemsSignal", () => {
+	it("renders Header with Shuffle button and ObfuscatedReading + ScoreControl cards from itemsSignal", () => {
+		const obfuscatedItemsSignal = createItemsSignal<ObfuscatedItem>();
 		const file1 = createMockFile("partial/one.md");
 		const file2 = createMockFile("partial/two.md");
 		obfuscatedItemsSignal.value = [
@@ -178,6 +179,7 @@ describe("ObfuscatedViewApp", () => {
 
 		const { container, getByText } = render(
 			<ObfuscatedViewApp
+				itemsSignal={obfuscatedItemsSignal}
 				onShuffle={onShuffle}
 				onClickItem={onClickItem}
 				onChangeScore={onChangeScore}

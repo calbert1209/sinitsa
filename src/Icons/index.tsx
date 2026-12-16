@@ -1,4 +1,6 @@
-export const DiceIcon = () => (
+import type { JSX } from "preact";
+
+export const DiceIcon = (): JSX.Element => (
 	<svg
 		xmlns="http://www.w3.org/2000/svg"
 		width="24"
@@ -6,10 +8,11 @@ export const DiceIcon = () => (
 		viewBox="0 0 24 24"
 		fill="none"
 		stroke="currentColor"
-		stroke-width="2"
-		stroke-linecap="round"
-		stroke-linejoin="round"
-		class="svg-icon lucide-dices"
+		strokeWidth="2"
+		strokeLinecap="round"
+		strokeLinejoin="round"
+		className="svg-icon lucide-dices"
+		aria-hidden="true"
 	>
 		<rect x="2" y="10" width="12" height="12" rx="2" ry="2"></rect>
 		<path d="m17.92 14 3.5-3.5a2.24 2.24 0 0 0 0-3l-5-4.92a2.24 2.24 0 0 0-3 0L10 6"></path>
@@ -20,7 +23,7 @@ export const DiceIcon = () => (
 	</svg>
 );
 
-export const ChevronsLeftIcon = () => (
+export const ChevronsLeftIcon = (): JSX.Element => (
 	<svg
 		xmlns="http://www.w3.org/2000/svg"
 		width="24"
@@ -28,17 +31,18 @@ export const ChevronsLeftIcon = () => (
 		viewBox="0 0 24 24"
 		fill="none"
 		stroke="currentColor"
-		stroke-width="2"
-		stroke-linecap="round"
-		stroke-linejoin="round"
-		class="svg-icon lucide-chevrons-left"
+		strokeWidth="2"
+		strokeLinecap="round"
+		strokeLinejoin="round"
+		className="svg-icon lucide-chevrons-left"
+		aria-hidden="true"
 	>
 		<path d="m11 17-5-5 5-5"></path>
 		<path d="m18 17-5-5 5-5"></path>
 	</svg>
 );
 
-export const ChevronLeftIcon = () => (
+export const ChevronLeftIcon = (): JSX.Element => (
 	<svg
 		xmlns="http://www.w3.org/2000/svg"
 		width="24"
@@ -46,16 +50,17 @@ export const ChevronLeftIcon = () => (
 		viewBox="0 0 24 24"
 		fill="none"
 		stroke="currentColor"
-		stroke-width="2"
-		stroke-linecap="round"
-		stroke-linejoin="round"
-		class="svg-icon lucide-chevron-left"
+		strokeWidth="2"
+		strokeLinecap="round"
+		strokeLinejoin="round"
+		className="svg-icon lucide-chevron-left"
+		aria-hidden="true"
 	>
 		<path d="m15 18-6-6 6-6"></path>
 	</svg>
 );
 
-export const ChevronRightIcon = () => (
+export const ChevronRightIcon = (): JSX.Element => (
 	<svg
 		xmlns="http://www.w3.org/2000/svg"
 		width="24"
@@ -63,16 +68,17 @@ export const ChevronRightIcon = () => (
 		viewBox="0 0 24 24"
 		fill="none"
 		stroke="currentColor"
-		stroke-width="2"
-		stroke-linecap="round"
-		stroke-linejoin="round"
-		class="svg-icon lucide-chevron-right"
+		strokeWidth="2"
+		strokeLinecap="round"
+		strokeLinejoin="round"
+		className="svg-icon lucide-chevron-right"
+		aria-hidden="true"
 	>
 		<path d="m9 18 6-6-6-6"></path>
 	</svg>
 );
 
-export const ChevronsRightIcon = () => (
+export const ChevronsRightIcon = (): JSX.Element => (
 	<svg
 		xmlns="http://www.w3.org/2000/svg"
 		width="24"
@@ -80,10 +86,11 @@ export const ChevronsRightIcon = () => (
 		viewBox="0 0 24 24"
 		fill="none"
 		stroke="currentColor"
-		stroke-width="2"
-		stroke-linecap="round"
-		stroke-linejoin="round"
-		class="svg-icon lucide-chevrons-right"
+		strokeWidth="2"
+		strokeLinecap="round"
+		strokeLinejoin="round"
+		className="svg-icon lucide-chevrons-right"
+		aria-hidden="true"
 	>
 		<path d="m6 17 5-5-5-5"></path>
 		<path d="m13 17 5-5-5-5"></path>

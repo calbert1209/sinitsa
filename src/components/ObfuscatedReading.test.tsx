@@ -109,9 +109,9 @@ describe("ObfuscatedReading", () => {
 		expect(getSlideText()).toBe("Ch1h2");
 	});
 
-	it("renders an img when the active slide starts with app://", () => {
+	it("renders an img when the active slide starts with app:// and preserves commas in app:// reading URLs", () => {
 		const item = makeObfuscatedItem({
-			readings: "app://local/,suffix",
+			readings: "app://local/a,b,c.png",
 			answer: "XY",
 			index: 1,
 		});
@@ -124,7 +124,7 @@ describe("ObfuscatedReading", () => {
 		) as HTMLImageElement | null;
 		expect(readingImg).not.toBeNull();
 		expect(readingImg?.getAttribute("alt")).toBe("Item Image");
-		expect(readingImg?.getAttribute("src")).toBe("app://local/Y");
+		expect(readingImg?.getAttribute("src")).toBe("app://local/a,b,c.png");
 
 		// Switch to answer slide which is plain text
 		const rightButton = container.querySelectorAll(
@@ -209,5 +209,68 @@ describe("ObfuscatedReading", () => {
 		)[1] as HTMLButtonElement;
 		fireEvent.click(rightButton);
 		expect(getSlideText()).toBe("XYZ");
+	});
+
+	it("pads short readings with '-' up to item.index without sparse holes", () => {
+		const item = makeObfuscatedItem({
+			readings: "r0",
+			answer: "ABCD",
+			index: 3,
+		});
+		const { container } = render(
+			<ObfuscatedReading item={item} onClickItem={vi.fn()} />,
+		);
+
+		expect(
+			container.querySelector(".base-list-entry-text-inner")?.textContent,
+		).toBe("r0--D");
+	});
+
+	it('renders chevron buttons with type="button" and descriptive aria-labels', () => {
+		const { container } = render(
+			<ObfuscatedReading item={makeObfuscatedItem()} onClickItem={vi.fn()} />,
+		);
+
+		const buttons = container.querySelectorAll(
+			"button.base-list-entry-body-button",
+		);
+		expect(buttons).toHaveLength(2);
+		expect(buttons[0]?.getAttribute("type")).toBe("button");
+		expect(buttons[0]?.getAttribute("aria-label")).toBe("Previous slide");
+		expect(buttons[1]?.getAttribute("type")).toBe("button");
+		expect(buttons[1]?.getAttribute("aria-label")).toBe("Next slide");
+	});
+
+	it("activates .base-list-entry-text via Enter and Space keys", () => {
+		const onClickItem = vi.fn();
+		const item = makeObfuscatedItem({
+			file: createMockFile("vocab/keyboard.md"),
+		});
+		const { container } = render(
+			<ObfuscatedReading item={item} onClickItem={onClickItem} />,
+		);
+
+		const textContainer = container.querySelector(
+			".base-list-entry-text",
+		) as HTMLElement;
+		expect(textContainer.getAttribute("role")).toBe("button");
+		expect(textContainer.getAttribute("tabindex")).toBe("0");
+
+		fireEvent.keyDown(textContainer, { key: "Enter" });
+		expect(onClickItem).toHaveBeenCalledTimes(1);
+		expect(onClickItem.mock.calls[0]?.[1]).toBe("vocab/keyboard.md");
+
+		const spaceEvent = new KeyboardEvent("keydown", {
+			key: " ",
+			bubbles: true,
+			cancelable: true,
+		});
+		textContainer.dispatchEvent(spaceEvent);
+		expect(spaceEvent.defaultPrevented).toBe(true);
+		expect(onClickItem).toHaveBeenCalledTimes(2);
+		expect(onClickItem.mock.calls[1]?.[1]).toBe("vocab/keyboard.md");
+
+		fireEvent.keyDown(textContainer, { key: "Escape" });
+		expect(onClickItem).toHaveBeenCalledTimes(2);
 	});
 });

@@ -16,9 +16,9 @@ writeFileSync(manifestPath, JSON.stringify(manifest, null, "\t"));
 
 // update versions.json with target version and minAppVersion from manifest.json
 // but only if the target version is not already in versions.json
-const versionsPath = join(__dirname, "versions.json");
+const versionsPath = join(__dirname, "../versions.json");
 const versions = JSON.parse(readFileSync(versionsPath, "utf8"));
 if (!Object.values(versions).includes(minAppVersion)) {
 	versions[targetVersion] = minAppVersion;
-	writeFileSync("versions.json", JSON.stringify(versions, null, "\t"));
+	writeFileSync(versionsPath, JSON.stringify(versions, null, "\t"));
 }

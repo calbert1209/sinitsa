@@ -1,4 +1,4 @@
-import { signal } from "@preact/signals";
+import { Signal, signal } from "@preact/signals";
 import { TFile } from "obsidian";
 
 export type BaseItem = {
@@ -18,6 +18,5 @@ export type ObfuscatedItem = {
 	index: 0 | 1 | 2 | 3;
 } & BaseItem;
 
-export const randomItemsSignal = signal<Item[]>([]);
-export const staticItemsSignal = signal<Item[]>([]);
-export const obfuscatedItemsSignal = signal<ObfuscatedItem[]>([]);
+export const createItemsSignal = <T extends BaseItem>(): Signal<T[]> =>
+	signal<T[]>([]);

@@ -1,5 +1,5 @@
 import type { BasesEntry, BasesPropertyId } from "obsidian";
-import { resolveHintValue } from "./utils";
+import { parseScore, resolveHintValue } from "./utils";
 import {
 	createMockApp,
 	createMockEntry,
@@ -114,5 +114,74 @@ describe(resolveHintValue.name, () => {
 		expect(getFileByPath).toHaveBeenCalledWith(imagePath);
 		expect(getResourcePath).not.toHaveBeenCalled();
 		expect(result).toBe(imagePath);
+	});
+
+	test('returns undefined when entry.getValue returns a NullValue-like object with toString() === "null"', () => {
+		const { app } = createMockApp();
+		const file = createMockFile("notes/word.md");
+		const nullValueLike = {
+			toString: () => "null",
+			isTruthy: () => false,
+		};
+		const entry = {
+			file,
+			getValue: vi.fn(() => nullValueLike),
+		} as unknown as BasesEntry;
+
+		expect(
+			resolveHintValue(app, entry, "note.meaning" as BasesPropertyId),
+		).toBeUndefined();
+	});
+
+	test("preserves numeric and boolean strings such as 0 and false", () => {
+		const { app } = createMockApp();
+		const file = createMockFile("notes/word.md");
+		const entry = createMockEntry(file, {
+			"note.zero": 0 as unknown as string,
+			"note.flag": false as unknown as string,
+		});
+
+		expect(
+			resolveHintValue(app, entry, "note.zero" as BasesPropertyId),
+		).toBe("0");
+		expect(
+			resolveHintValue(app, entry, "note.flag" as BasesPropertyId),
+		).toBe("false");
+	});
+});
+
+describe(parseScore.name, () => {
+	test("returns finite numbers as-is", () => {
+		expect(parseScore(0)).toBe(0);
+		expect(parseScore(42)).toBe(42);
+		expect(parseScore(-5.5)).toBe(-5.5);
+	});
+
+	test("returns 0 for non-finite numbers", () => {
+		expect(parseScore(NaN)).toBe(0);
+		expect(parseScore(Infinity)).toBe(0);
+		expect(parseScore(-Infinity)).toBe(0);
+	});
+
+	test("parses valid numeric strings including whitespace", () => {
+		expect(parseScore("75")).toBe(75);
+		expect(parseScore("  32.5  ")).toBe(32.5);
+		expect(parseScore("0")).toBe(0);
+	});
+
+	test("returns 0 for empty, whitespace-only, or invalid strings", () => {
+		expect(parseScore("")).toBe(0);
+		expect(parseScore("   ")).toBe(0);
+		expect(parseScore("abc")).toBe(0);
+		expect(parseScore("Infinity")).toBe(0);
+	});
+
+	test("returns 0 for null, undefined, booleans, and objects", () => {
+		expect(parseScore(null)).toBe(0);
+		expect(parseScore(undefined)).toBe(0);
+		expect(parseScore(true)).toBe(0);
+		expect(parseScore({})).toBe(0);
+		expect(parseScore([])).toBe(0);
+		expect(parseScore({ toString: () => "10" })).toBe(0);
 	});
 });

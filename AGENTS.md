@@ -11,9 +11,9 @@
 - Node.js: `.nvmrc` specifies `24.18.0` (Node 18+ compatible).
 - **Package manager: npm** (`package.json` defines npm scripts and dependencies).
 - **Bundler: esbuild** (using `scripts/esbuild.config.mjs`).
-  - In development watch mode (`npm run dev`), esbuild compiles output to `./dist` (and copies to `OUTPUT_DIR` from `.env` if `copyToVaultPlugin` is enabled in `scripts/esbuild.config.mjs`).
+  - In development watch mode (`npm run dev`), esbuild compiles output to `./dist` and copies it to `OUTPUT_DIR` from `.env` when configured (`copyToVaultPlugin`).
   - In production build (`npm run build`), `tsc -noEmit -skipLibCheck` runs first, then esbuild compiles minified output to `./dist` (without copying to the dev vault).
-- **Test runner: Vitest** (configured in `vitest.config.ts` with `happy-dom`, `@testing-library/preact`, and an `obsidian` alias to `test/mocks/obsidian.ts`).
+- **Test runner: Vitest** (configured in `vitest.config.mts` with `happy-dom`, `@testing-library/preact`, and an `obsidian` alias to `test/mocks/obsidian.ts`).
 - Types: `obsidian` type definitions.
 
 ### Install
@@ -66,9 +66,9 @@ Set `ADB_DEST_DIR` in `.env` (see `example.env`), then run:
   ```
   src/
     main.ts                   # Plugin entry point (registers Random Sample, Static Sample, and Partial Reading views)
-    BaseSinitsaView.ts        # Abstract base class extending BasesView (shared score get/change 0–100 and note navigation)
-    store.ts                  # State management using Preact signals
-    utils.ts                  # Shared helpers (e.g., resolveHintValue for property and vault image path resolution)
+    BaseSinitsaView.ts        # Abstract base class extending BasesView (metadataCache score read, frontmatter write 0–100, entry helpers, onunload, shuffle/concurrency guards)
+    store.ts                  # Per-view-instance Preact signal factory (createItemsSignal) and item types
+    utils.ts                  # Shared helpers (resolveHintValue, parseScore)
     App.tsx                   # Main Preact apps for views
     components/               # Shared components (Carousel, ScoreControl, Header, ObfuscatedReading)
     Icons/                    # Custom SVG Icons (Dice, Chevrons, etc.)
@@ -80,9 +80,10 @@ Set `ADB_DEST_DIR` in `.env` (see `example.env`), then run:
     static/                   # Contains static assets (manifest.json, styles.css) copied to build dist
     **/*.test.ts(x)           # Colocated Vitest unit and component tests
   test/
-    setup.ts                  # Preact Testing Library cleanup, Obsidian DOM helpers, and signal reset
+    setup.ts                  # Preact Testing Library cleanup, Obsidian DOM helpers, and mock reset
     mocks/obsidian.ts         # Shared runtime stub for obsidian (BasesView, Plugin, Keymap, TFile)
     factories.ts              # Reusable mock factories for App, BasesEntry, BasesViewConfig, and SettingsStore
+  versions.json               # Obsidian plugin version compatibility map (maintained by scripts/version-bump.mjs)
   ```
 - **Do not commit build artifacts**: Never commit `node_modules/`, `dist/`, or other generated files to version control.
 - Generated output should be placed in `dist/`. Release artifacts must end up at the top level of the plugin folder in the vault (`main.js`, `manifest.json`, `styles.css`).
@@ -95,7 +96,7 @@ Set `ADB_DEST_DIR` in `.env` (see `example.env`), then run:
   - `id` (plugin ID, must be `calbert-sinitsa`)  
   - `name` (`Sinitsa`)  
   - `version` (Semantic Versioning `x.y.z`)  
-  - `minAppVersion`  
+  - `minAppVersion` (`1.10.0` or higher for Obsidian Bases API)  
   - `description`  
   - `isDesktopOnly` (boolean)
 - Never change `id` after release.

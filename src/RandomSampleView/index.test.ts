@@ -1,8 +1,9 @@
+import type { Signal } from "@preact/signals";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { render } from "preact";
 import { TFile } from "obsidian";
 import { RandomSampleView, RandomSampleViewType } from "./index";
-import { randomItemsSignal } from "../store";
+import type { Item } from "../store";
 import { generateIndices } from "../randomIndices";
 import {
 	createMockApp,
@@ -14,6 +15,20 @@ import {
 	createMockSettingsStore,
 	MockAppContext,
 } from "../../test/factories";
+
+function getItems(view: RandomSampleView): Item[] {
+	return (view as unknown as { itemsSignal: Signal<Item[]> }).itemsSignal.value;
+}
+
+function getContainer(parentEl: HTMLElement): HTMLElement {
+	const container = parentEl.querySelector(
+		".sinitsa-view-container",
+	) as HTMLElement | null;
+	if (!container) {
+		throw new Error("Expected .sinitsa-view-container to exist");
+	}
+	return container;
+}
 
 function createView(options?: {
 	seed?: number;
@@ -40,6 +55,7 @@ function createView(options?: {
 	return {
 		view,
 		parentEl,
+		container: getContainer(parentEl),
 		appCtx,
 		settingsStore,
 	};
@@ -64,29 +80,23 @@ describe("RandomSampleView", () => {
 		expect(view.type).toBe("random-sample-view");
 	});
 
-	it("onload() mounts RandomViewApp inside containerEl with .bases-list-group and Shuffle button", () => {
-		const { view, parentEl } = createView();
-		const container = parentEl.querySelector(
-			".bases-example-view-container",
-		) as HTMLElement | null;
-		expect(container).not.toBeNull();
-		if (container) {
-			mountedContainers.push(container);
-		}
+	it("onload() mounts RandomViewApp inside .sinitsa-view-container with .bases-list-group and Shuffle button", () => {
+		const { view, container } = createView();
+		mountedContainers.push(container);
 
 		view.onload();
 
-		const listGroup = container?.querySelector(".bases-list-group");
+		const listGroup = container.querySelector(".bases-list-group");
 		expect(listGroup).not.toBeNull();
 
-		const buttons = Array.from(container?.querySelectorAll("button") ?? []);
+		const buttons = Array.from(container.querySelectorAll("button"));
 		const shuffleButton = buttons.find((btn) =>
 			btn.textContent?.includes("Shuffle"),
 		);
 		expect(shuffleButton).toBeDefined();
 	});
 
-	it("onDataUpdated() samples min(count, entries.length) deterministic items using settings.seed, resolves hints, and reads scores", async () => {
+	it("onDataUpdated() samples min(count, entries.length) deterministic items using settings.seed, resolves hints, reads scores, and renders cards", async () => {
 		const imageFile = createMockFile("images/bird.png");
 		const file1 = createMockFile("notes/one.md");
 		const file2 = createMockFile("notes/two.md");
@@ -117,7 +127,7 @@ describe("RandomSampleView", () => {
 		];
 
 		const seed = 1977;
-		const { view } = createView({
+		const { view, container } = createView({
 			seed,
 			frontmatter: {
 				"notes/one.md": { score: 10 },
@@ -136,21 +146,22 @@ describe("RandomSampleView", () => {
 			},
 			groups: [allEntries],
 		});
+		mountedContainers.push(container);
+		view.onload();
 
 		await view.onDataUpdated();
 
 		const expectedIndices = generateIndices(seed, 2, allEntries.length);
 		const expectedFiles = expectedIndices.map((idx) => allEntries[idx].file);
 
-		expect(randomItemsSignal.value).toHaveLength(2);
-		expect(randomItemsSignal.value.map((item) => item.file)).toEqual(
-			expectedFiles,
-		);
+		expect(getItems(view)).toHaveLength(2);
+		expect(getItems(view).map((item) => item.file)).toEqual(expectedFiles);
+		expect(container.querySelectorAll(".custom_view_card")).toHaveLength(2);
 
 		// Verify determinism on repeated call with same seed
-		const firstRun = randomItemsSignal.value.map((item) => ({ ...item }));
+		const firstRun = getItems(view).map((item) => ({ ...item }));
 		await view.onDataUpdated();
-		expect(randomItemsSignal.value).toEqual(firstRun);
+		expect(getItems(view)).toEqual(firstRun);
 
 		// Verify count > entries.length clamps to entries.length and resolves all hint variants
 		view.config = createMockConfig({
@@ -162,10 +173,10 @@ describe("RandomSampleView", () => {
 		await view.onDataUpdated();
 
 		const clampedIndices = generateIndices(seed, 4, allEntries.length);
-		expect(randomItemsSignal.value).toHaveLength(4);
+		expect(getItems(view)).toHaveLength(4);
 
 		const itemByPath = new Map(
-			randomItemsSignal.value.map((item) => [item.file.path, item]),
+			getItems(view).map((item) => [item.file.path, item]),
 		);
 
 		expect(itemByPath.get("notes/one.md")).toEqual({
@@ -196,12 +207,41 @@ describe("RandomSampleView", () => {
 			hint3: "detail-4",
 			score: 80,
 		});
-		expect(randomItemsSignal.value.map((item) => item.file)).toEqual(
+		expect(getItems(view).map((item) => item.file)).toEqual(
 			clampedIndices.map((idx) => allEntries[idx].file),
 		);
+
+		const cards = Array.from(container.querySelectorAll(".custom_view_card"));
+		expect(cards).toHaveLength(4);
+		expect(
+			cards.map((card) =>
+				card.querySelector(".base-list-entry-text-inner")?.textContent,
+			),
+		).toEqual(getItems(view).map((item) => item.hint1));
+		expect(
+			cards.map((card) =>
+				card.querySelector(".base-list-entry-score")?.textContent,
+			),
+		).toEqual(getItems(view).map((item) => String(item.score)));
+
+		// Advance the carousel on the note-one card to verify resolved vault image rendering
+		const oneIndex = getItems(view).findIndex(
+			(item) => item.file.path === "notes/one.md",
+		);
+		const nextBtn = cards[oneIndex].querySelectorAll(
+			".base-list-entry-body-button",
+		)[1] as HTMLButtonElement;
+		nextBtn.click();
+		await vi.waitFor(() => {
+			const img = cards[oneIndex].querySelector(
+				"img.base-list-entry-image",
+			) as HTMLImageElement | null;
+			expect(img).not.toBeNull();
+			expect(img?.getAttribute("src")).toBe("app://local/images/bird.png");
+		});
 	});
 
-	it("onShuffle() updates settings.seed via Date.now(), calls saveSettings(), and refreshes randomItemsSignal.value", async () => {
+	it('onShuffle() updates settings.seeds["random-sample-view"] leaving settings.seed intact, calls saveSettings(), and refreshes items', async () => {
 		const files = [
 			createMockFile("a.md"),
 			createMockFile("b.md"),
@@ -213,7 +253,7 @@ describe("RandomSampleView", () => {
 			createMockEntry(file, { "note.title": `Note ${idx}` }),
 		);
 
-		const { view, parentEl, settingsStore } = createView({
+		const { view, container, settingsStore } = createView({
 			seed: 1977,
 			configValues: {
 				hint1: "note.title",
@@ -221,9 +261,6 @@ describe("RandomSampleView", () => {
 			},
 			groups: [entries],
 		});
-		const container = parentEl.querySelector(
-			".bases-example-view-container",
-		) as HTMLElement;
 		mountedContainers.push(container);
 
 		view.onload();
@@ -239,13 +276,24 @@ describe("RandomSampleView", () => {
 
 		shuffleBtn?.click();
 
-		expect(settingsStore.settings.seed).toBe(newSeed);
+		const settingsWithSeeds = settingsStore.settings as {
+			seed: number;
+			seeds?: Record<string, number>;
+		};
+		expect(settingsWithSeeds.seeds?.[RandomSampleViewType]).toBe(newSeed);
+		expect(settingsWithSeeds.seed).toBe(1977);
 		expect(settingsStore.saveSettings).toHaveBeenCalledTimes(1);
 
 		const expectedIndices = generateIndices(newSeed, 3, entries.length);
 		await vi.waitFor(() => {
-			expect(randomItemsSignal.value.map((item) => item.file)).toEqual(
+			expect(getItems(view).map((item) => item.file)).toEqual(
 				expectedIndices.map((idx) => entries[idx].file),
+			);
+			const renderedTitles = Array.from(
+				container.querySelectorAll(".base-list-entry-text-inner"),
+			).map((el) => el.textContent);
+			expect(renderedTitles).toEqual(
+				expectedIndices.map((idx) => `Note ${idx}`),
 			);
 		});
 	});
@@ -260,7 +308,7 @@ describe("RandomSampleView", () => {
 			createMockEntry(file, { "note.title": `Note ${idx}` }),
 		);
 
-		const { view, parentEl, settingsStore } = createView({
+		const { view, container, settingsStore } = createView({
 			seed: 1977,
 			configValues: {
 				hint1: "note.title",
@@ -268,9 +316,6 @@ describe("RandomSampleView", () => {
 			},
 			groups: [entries],
 		});
-		const container = parentEl.querySelector(
-			".bases-example-view-container",
-		) as HTMLElement;
 		mountedContainers.push(container);
 
 		const saveError = new Error("disk full");
@@ -298,13 +343,43 @@ describe("RandomSampleView", () => {
 
 		const expectedIndices = generateIndices(nextSeed, 2, entries.length);
 		await vi.waitFor(() => {
-			expect(randomItemsSignal.value.map((item) => item.file)).toEqual(
+			expect(getItems(view).map((item) => item.file)).toEqual(
 				expectedIndices.map((idx) => entries[idx].file),
 			);
 		});
 	});
 
-	it("onChangeScore() calls changeScore and updates only the targeted item's score in randomItemsSignal.value", async () => {
+	it("onShuffle() catches and logs rejected onDataUpdated() without unhandled rejection", async () => {
+		const { view, container } = createView({
+			seed: 1977,
+			configValues: {
+				hint1: "note.title",
+				count: "2",
+			},
+			groups: [],
+		});
+		mountedContainers.push(container);
+
+		const updateError = new Error("update failed");
+		const consoleErrorSpy = vi
+			.spyOn(console, "error")
+			.mockImplementation(() => {});
+
+		view.onload();
+		vi.spyOn(view, "onDataUpdated").mockRejectedValueOnce(updateError);
+		vi.spyOn(Date, "now").mockReturnValue(88888);
+
+		const shuffleBtn = Array.from(container.querySelectorAll("button")).find(
+			(btn) => btn.textContent?.includes("Shuffle"),
+		);
+		shuffleBtn?.click();
+
+		await vi.waitFor(() => {
+			expect(consoleErrorSpy).toHaveBeenCalledWith(updateError);
+		});
+	});
+
+	it("onChangeScore() calls changeScore and updates only the targeted item's score in itemsSignal and rendered DOM", async () => {
 		const file1 = createMockFile("one.md");
 		const file2 = createMockFile("two.md");
 		const entries = [
@@ -312,7 +387,7 @@ describe("RandomSampleView", () => {
 			createMockEntry(file2, { "note.title": "Two" }),
 		];
 
-		const { view, parentEl, appCtx } = createView({
+		const { view, container, appCtx } = createView({
 			seed: 1977,
 			frontmatter: {
 				"one.md": { score: 10 },
@@ -324,9 +399,6 @@ describe("RandomSampleView", () => {
 			},
 			groups: [entries],
 		});
-		const container = parentEl.querySelector(
-			".bases-example-view-container",
-		) as HTMLElement;
 		mountedContainers.push(container);
 
 		const changeScoreSpy = vi.spyOn(
@@ -339,7 +411,7 @@ describe("RandomSampleView", () => {
 		view.onload();
 		await view.onDataUpdated();
 
-		const initialItems = randomItemsSignal.value.map((item) => ({ ...item }));
+		const initialItems = getItems(view).map((item) => ({ ...item }));
 		const cards = container.querySelectorAll(".custom_view_card");
 		expect(cards).toHaveLength(2);
 
@@ -355,10 +427,16 @@ describe("RandomSampleView", () => {
 
 		await vi.waitFor(() => {
 			expect(changeScoreSpy).toHaveBeenCalledWith(targetItem.file, 5);
-			expect(randomItemsSignal.value[0].score).toBe(targetItem.score + 5);
+			expect(getItems(view)[0].score).toBe(targetItem.score + 5);
+			expect(
+				cards[0].querySelector(".base-list-entry-score")?.textContent,
+			).toBe(String(targetItem.score + 5));
 		});
 
-		expect(randomItemsSignal.value[1]).toEqual(untouchedItem);
+		expect(getItems(view)[1]).toEqual(untouchedItem);
+		expect(cards[1].querySelector(".base-list-entry-score")?.textContent).toBe(
+			String(untouchedItem.score),
+		);
 		expect(appCtx.frontmatterByPath.get(targetItem.file.path)?.score).toBe(
 			targetItem.score + 5,
 		);
@@ -367,7 +445,7 @@ describe("RandomSampleView", () => {
 		);
 	});
 
-	it("flattens multiple groupedData groups into one sample pool for randomItemsSignal.value", async () => {
+	it("flattens multiple groupedData groups into one sample pool", async () => {
 		const group1File = createMockFile("group1.md");
 		const group2File = createMockFile("group2.md");
 		const group1Entry = createMockEntry(group1File, { "note.title": "Group 1" });
@@ -405,14 +483,14 @@ describe("RandomSampleView", () => {
 				score: 34,
 			},
 		];
-		expect(randomItemsSignal.value).toEqual(
+		expect(getItems(view)).toEqual(
 			expectedIndices.map((idx) => expectedItems[idx]),
 		);
 	});
 
-	it("clears randomItemsSignal.value to [] when groupedData is empty", async () => {
+	it("clears items and rendered cards when groupedData is empty", async () => {
 		const existingFile = createMockFile("existing.md");
-		const { view } = createView({
+		const { view, container } = createView({
 			seed: 1977,
 			frontmatter: {
 				"existing.md": { score: 50 },
@@ -423,13 +501,175 @@ describe("RandomSampleView", () => {
 			},
 			groups: [[createMockEntry(existingFile, { "note.title": "Existing" })]],
 		});
+		mountedContainers.push(container);
+		view.onload();
 
 		await view.onDataUpdated();
-		expect(randomItemsSignal.value).toHaveLength(1);
+		expect(getItems(view)).toHaveLength(1);
+		expect(container.querySelectorAll(".custom_view_card")).toHaveLength(1);
 
 		view.data = createMockQueryResult([]);
 		await view.onDataUpdated();
 
-		expect(randomItemsSignal.value).toEqual([]);
+		expect(getItems(view)).toEqual([]);
+		expect(container.querySelectorAll(".custom_view_card")).toHaveLength(0);
+	});
+
+	it("keeps items and score updates completely independent across two mounted RandomSampleView instances", async () => {
+		const fileA = createMockFile("a.md");
+		const fileB = createMockFile("b.md");
+
+		const viewA = createView({
+			seed: 1977,
+			frontmatter: { "a.md": { score: 10 } },
+			configValues: { hint1: "note.title", count: "1" },
+			groups: [[createMockEntry(fileA, { "note.title": "Alpha" })]],
+		});
+		const viewB = createView({
+			seed: 2025,
+			frontmatter: { "b.md": { score: 70 } },
+			configValues: { hint1: "note.title", count: "1" },
+			groups: [[createMockEntry(fileB, { "note.title": "Beta" })]],
+		});
+
+		mountedContainers.push(viewA.container, viewB.container);
+		viewA.view.onload();
+		viewB.view.onload();
+
+		await viewA.view.onDataUpdated();
+		await viewB.view.onDataUpdated();
+
+		expect(
+			viewA.container.querySelector(".base-list-entry-text-inner")?.textContent,
+		).toBe("Alpha");
+		expect(
+			viewB.container.querySelector(".base-list-entry-text-inner")?.textContent,
+		).toBe("Beta");
+		expect(
+			viewA.container.querySelector(".base-list-entry-score")?.textContent,
+		).toBe("10");
+		expect(
+			viewB.container.querySelector(".base-list-entry-score")?.textContent,
+		).toBe("70");
+
+		// Adjust score (+5) in viewA only
+		const plusFiveA = viewA.container.querySelectorAll(
+			".base-list-score-adjust-button",
+		)[3] as HTMLButtonElement;
+		plusFiveA.click();
+
+		await vi.waitFor(() => {
+			expect(
+				viewA.container.querySelector(".base-list-entry-score")?.textContent,
+			).toBe("15");
+		});
+
+		expect(getItems(viewA.view)).toEqual([
+			{
+				file: fileA,
+				hint1: "Alpha",
+				hint2: undefined,
+				hint3: undefined,
+				score: 15,
+			},
+		]);
+		expect(getItems(viewB.view)).toEqual([
+			{
+				file: fileB,
+				hint1: "Beta",
+				hint2: undefined,
+				hint3: undefined,
+				score: 70,
+			},
+		]);
+		expect(
+			viewB.container.querySelector(".base-list-entry-score")?.textContent,
+		).toBe("70");
+	});
+
+	it("onunload() unmounts Preact cleanly and empties containerEl", async () => {
+		const file = createMockFile("note.md");
+		const { view, container } = createView({
+			configValues: { hint1: "note.title", count: "1" },
+			groups: [[createMockEntry(file, { "note.title": "Hello" })]],
+		});
+		mountedContainers.push(container);
+
+		view.onload();
+		await view.onDataUpdated();
+		expect(container.querySelectorAll(".custom_view_card")).toHaveLength(1);
+		expect(container.innerHTML).not.toBe("");
+
+		view.onunload();
+
+		expect(container.innerHTML).toBe("");
+	});
+
+	it("ignores stale slower onDataUpdated() runs when a newer update finishes first", async () => {
+		const staleFile = createMockFile("stale.md");
+		const freshFile = createMockFile("fresh.md");
+
+		const { view, container } = createView({
+			frontmatter: {
+				"stale.md": { score: 11 },
+				"fresh.md": { score: 99 },
+			},
+			configValues: { hint1: "note.title", count: "1" },
+			groups: [[createMockEntry(staleFile, { "note.title": "Stale" })]],
+		});
+		mountedContainers.push(container);
+		view.onload();
+
+		let resolveStaleScore!: (value: number) => void;
+		const staleScorePromise = new Promise<number>((resolve) => {
+			resolveStaleScore = resolve;
+		});
+
+		vi.spyOn(
+			view as unknown as { getScore: (file: TFile) => Promise<number> },
+			"getScore",
+		)
+			.mockImplementationOnce(() => staleScorePromise)
+			.mockImplementationOnce(async () => 99);
+
+		const staleUpdate = view.onDataUpdated();
+
+		view.data = createMockQueryResult([
+			[createMockEntry(freshFile, { "note.title": "Fresh" })],
+		]);
+		const freshUpdate = view.onDataUpdated();
+
+		await freshUpdate;
+		expect(getItems(view)).toEqual([
+			{
+				file: freshFile,
+				hint1: "Fresh",
+				hint2: undefined,
+				hint3: undefined,
+				score: 99,
+			},
+		]);
+		expect(
+			container.querySelector(".base-list-entry-text-inner")?.textContent,
+		).toBe("Fresh");
+
+		resolveStaleScore(11);
+		await staleUpdate;
+
+		expect(getItems(view)).toEqual([
+			{
+				file: freshFile,
+				hint1: "Fresh",
+				hint2: undefined,
+				hint3: undefined,
+				score: 99,
+			},
+		]);
+		expect(
+			container.querySelector(".base-list-entry-text-inner")?.textContent,
+		).toBe("Fresh");
+		expect(
+			container.querySelector(".base-list-entry-score")?.textContent,
+		).toBe("99");
 	});
 });

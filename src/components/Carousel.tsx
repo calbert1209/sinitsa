@@ -23,15 +23,21 @@ export const Carousel = ({
 
 	const shiftIndex = useCallback(
 		(d: number) => {
+			if (slides.length === 0) {
+				return;
+			}
 			setIndex((index) => (index + slides.length + d) % slides.length);
 		},
 		[slides],
 	);
 
-	const slide = slides[index];
+	const safeIndex = slides.length === 0 ? 0 : index % slides.length;
+	const slide = slides[safeIndex];
 	return (
 		<div className="bases-list-entry-body">
 			<button
+				type="button"
+				aria-label="Previous hint"
 				className="base-list-entry-body-button"
 				onClick={() => shiftIndex(-1)}
 			>
@@ -39,7 +45,17 @@ export const Carousel = ({
 			</button>
 			<div
 				className="base-list-entry-text"
+				role="button"
+				tabIndex={0}
 				onClick={(event) => onClickItem(event, item.file.path)}
+				onKeyDown={(event) => {
+					if (event.key === "Enter" || event.key === " ") {
+						if (event.key === " ") {
+							event.preventDefault();
+						}
+						onClickItem(event as unknown as MouseEvent, item.file.path);
+					}
+				}}
 			>
 				{slide?.startsWith("app://") ? (
 					<img
@@ -52,6 +68,8 @@ export const Carousel = ({
 				)}
 			</div>
 			<button
+				type="button"
+				aria-label="Next hint"
 				className="base-list-entry-body-button"
 				onClick={() => shiftIndex(1)}
 			>

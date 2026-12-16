@@ -12,6 +12,8 @@ describe("Header", () => {
 
 		const button = header?.querySelector("button") ?? null;
 		expect(button).not.toBeNull();
+		expect(button?.getAttribute("type")).toBe("button");
+		expect(button?.getAttribute("aria-label")).toBe("Shuffle");
 		expect(button?.textContent).toContain("Shuffle");
 
 		const icon = button?.querySelector("svg.lucide-dices") ?? null;

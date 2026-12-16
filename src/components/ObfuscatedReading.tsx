@@ -17,8 +17,14 @@ export const ObfuscatedReading = ({
 		if (!item.readings) {
 			return "";
 		}
+		if (item.readings.startsWith("app://")) {
+			return item.readings;
+		}
 
-		const readings = item.readings.split(",")
+		const readings = item.readings.split(",");
+		while (readings.length <= item.index) {
+			readings.push("-");
+		}
 		const revealedChar = item.answer?.[item.index] ?? "";
 		readings[item.index] = revealedChar;
 		return readings.join("");
@@ -36,6 +42,8 @@ export const ObfuscatedReading = ({
 	return (
 		<div className="bases-list-entry-body">
 			<button
+				type="button"
+				aria-label="Previous slide"
 				className="base-list-entry-body-button"
 				onClick={() => shiftIndex(-1)}
 			>
@@ -43,7 +51,17 @@ export const ObfuscatedReading = ({
 			</button>
 			<div
 				className="base-list-entry-text"
+				role="button"
+				tabIndex={0}
 				onClick={(event) => onClickItem(event, item.file.path)}
+				onKeyDown={(event) => {
+					if (event.key === "Enter" || event.key === " ") {
+						if (event.key === " ") {
+							event.preventDefault();
+						}
+						onClickItem(event as unknown as MouseEvent, item.file.path);
+					}
+				}}
 			>
 				{slide?.startsWith("app://") ? (
 					<img
@@ -56,6 +74,8 @@ export const ObfuscatedReading = ({
 				)}
 			</div>
 			<button
+				type="button"
+				aria-label="Next slide"
 				className="base-list-entry-body-button"
 				onClick={() => shiftIndex(1)}
 			>

@@ -4,8 +4,9 @@ import { baseViewOptions, countSliderOption, obfuscatedViewOptions } from "./Vie
 import { StaticSampleView, StaticSampleViewType } from "./StaticSampleView";
 import { RandomPartialView, RandomPartialViewType } from "./RandomPartialView";
 
-type SinitsaPluginSettings = {
+export type SinitsaPluginSettings = {
 	seed: number;
+	seeds?: Record<string, number>;
 };
 
 const DEFAULT_SETTINGS: SinitsaPluginSettings = {
@@ -47,10 +48,16 @@ export default class SinitsaPlugin extends Plugin implements SettingsStore {
 	}
 
 	async loadSettings() {
-		const storedSettings = await this.loadData();
+		const storedSettings = (await this.loadData()) as
+			| Partial<SinitsaPluginSettings>
+			| null
+			| undefined;
 		this.settings = {
 			...DEFAULT_SETTINGS,
 			...storedSettings,
+			...(storedSettings?.seeds
+				? { seeds: { ...storedSettings.seeds } }
+				: {}),
 		};
 	}
 

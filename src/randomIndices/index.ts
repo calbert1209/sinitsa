@@ -14,22 +14,35 @@ function* pseudoRandom(seed: number) {
 
 /**
  * Generates an array of unique, deterministic, seeded random indices.
- * * @param {number} seed - The seed to ensure the result is repeatable.
+ *
+ * @param {number} seed - The seed to ensure the result is repeatable.
  * @param {number} count - The number of unique indices to generate.
  * @param {number} limit - The exclusive maximum value for the indices (i.e., array length).
- * @returns {Promise<number[]>} A promise that resolves to an array of unique indices.
+ * @returns {number[]} An array of unique indices.
  */
 export function generateIndices(
 	seed: number,
 	count: number,
 	limit: number
 ): number[] {
+	if (
+		!Number.isInteger(count) ||
+		!Number.isInteger(limit) ||
+		count < 0 ||
+		limit < 0
+	) {
+		throw new Error("Count and limit must be non-negative integers.");
+	}
 	if (count > limit) {
 		throw new Error("Count cannot be greater than the limit.");
 	}
+
+	const safeSeed = Number.isFinite(seed)
+		? Math.floor(Math.abs(seed)) % (MODULUS - 1) || 1
+		: 1;
 	const indices = new Set<number>();
 
-	for (const x of pseudoRandom(seed)) {
+	for (const x of pseudoRandom(safeSeed)) {
 		if (indices.size >= count) {
 			break;
 		}

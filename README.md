@@ -7,20 +7,20 @@ An Obsidian plugin that provides custom **Base Views** to display random or stat
 This plugin registers three custom Base Views:
 
 ### 1. Random Sample View
-* **Seeded Shuffle:** Deterministically selects a random sample of notes/items from the bases group based on a seed.
+* **Seeded Shuffle:** Deterministically selects a random sample of notes/items from the bases query based on a per-view seed.
 * **Interactive Shuffle:** Click the **Shuffle** button (represented by a dice icon) to generate a new seed and retrieve a fresh random set of items.
 * **Hint Carousel:** Interactively cycles through up to three properties (Hint 1, Hint 2, and Hint 3). Supports rendering local images (paths starting with `images/` mapped via app vault resources) directly in the card.
 * **Score Adjuster:** A footer control panel containing adjustments (`-5`, `-1`, `+1`, `+5`) that directly edits the frontmatter `score` field of the item's markdown file (clamped between `0` and `100`, defaulting to `0`).
-* **Navigation:** Click on items to open the note/file (supports modifier keys to open in a new tab).
+* **Navigation:** Click or press Enter/Space on items to open the note/file (supports modifier keys to open in a new tab).
 
 ### 2. Static Sample View
-* **Static List:** Renders all items within the queried bases group.
-* **Hint Details:** Displays configured hints (Hint 1, Hint 2, and Hint 3) on the item cards.
+* **Static List:** Renders all items within the queried bases groups in order.
+* **Hint Carousel:** Uses the same interactive hint carousel (Hint 1, Hint 2, and Hint 3) with local vault image support.
 * **Score Panel & Navigation:** Provides the same note navigation and score adjustment footer as the Random Sample view.
 
 ### 3. Partial Reading View
-* **Obfuscated Reading Card:** Shows an obfuscated readings sequence (revealing only a single character at a designated index from the answer) on one slide, and the full answer on the other. Use the left/right chevrons to switch slides.
-* **Seeded Shuffle:** Deterministically selects a random sample of items based on a seed.
+* **Obfuscated Reading Card:** Shows an obfuscated readings sequence (revealing only a single character at a designated index from the answer) on one slide, and the full answer on the other. Use the left/right chevrons to switch slides. Supports local vault images (`images/`).
+* **Seeded Shuffle:** Deterministically selects a random sample of items based on an independent per-view seed.
 * **Interactive Shuffle:** Click the **Shuffle** button to update the seed and get a new random subset of notes.
 * **Score Panel & Navigation:** Note navigation and score adjustments are fully supported.
 
@@ -38,7 +38,7 @@ When configuring the views in a Base query, you can specify:
 
 ### For Partial Reading View:
 * **Answer:** The property containing the correct answer text (defaults to `file.basename`).
-* **Readings:** The property containing a comma-separated list of characters representing the reading (defaults to `-,-,-,-`).
+* **Readings:** Optional property containing a comma-separated list of segments (up to 4 segments are used; falls back to `-,-,-,-` when unset).
 * **Revealed Char Index:** A dropdown selection (0, 1, 2, or 3) indicating which character index in the reading is revealed from the answer.
 * **Count:** Slider controlling the number of random samples to display (from `1` to `20`, defaults to `5`).
 
@@ -62,7 +62,7 @@ Start the build process in watch mode:
 ```bash
 npm run dev
 ```
-Whenever files change, esbuild rebuilds into `./dist` (`main.js`, `manifest.json`, `styles.css`). If `copyToVaultPlugin` is enabled in `scripts/esbuild.config.mjs`, it also copies the compiled files directly to `OUTPUT_DIR`.
+Whenever files change, esbuild rebuilds into `./dist` (`main.js`, `manifest.json`, `styles.css`) and copies them to `OUTPUT_DIR` when configured in `.env`.
 
 ### Production Build
 

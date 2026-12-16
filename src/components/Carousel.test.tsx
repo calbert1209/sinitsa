@@ -125,4 +125,129 @@ describe("Carousel", () => {
 		expect(onClickItem.mock.calls[0]?.[0]).toBeInstanceOf(Event);
 		expect(onClickItem.mock.calls[0]?.[1]).toBe("folder/target.md");
 	});
+
+	it("handles zero slides safely when clicking chevron buttons", () => {
+		const item = makeItem({
+			hint1: undefined,
+			hint2: undefined,
+			hint3: undefined,
+		});
+		const { container, rerender } = render(
+			<Carousel item={item} onClickItem={vi.fn()} />,
+		);
+
+		const prevButton = container.querySelector(
+			'button[aria-label="Previous hint"]',
+		) as HTMLButtonElement;
+		const nextButton = container.querySelector(
+			'button[aria-label="Next hint"]',
+		) as HTMLButtonElement;
+
+		expect(
+			container.querySelector(".base-list-entry-text-inner")?.textContent,
+		).toBe("");
+
+		fireEvent.click(nextButton);
+		fireEvent.click(prevButton);
+
+		expect(
+			container.querySelector(".base-list-entry-text-inner")?.textContent,
+		).toBe("");
+
+		// If slides later appear, index remains valid (not NaN)
+		rerender(
+			<Carousel
+				item={makeItem({
+					hint1: "Recovered Hint",
+					hint2: undefined,
+					hint3: undefined,
+				})}
+				onClickItem={vi.fn()}
+			/>,
+		);
+		expect(
+			container.querySelector(".base-list-entry-text-inner")?.textContent,
+		).toBe("Recovered Hint");
+	});
+
+	it("clamps active slide index when slides shrink on rerender", () => {
+		const threeSlideItem = makeItem({
+			hint1: "Hint 1",
+			hint2: "Hint 2",
+			hint3: "Hint 3",
+		});
+		const { container, rerender } = render(
+			<Carousel item={threeSlideItem} onClickItem={vi.fn()} />,
+		);
+
+		const nextButton = container.querySelector(
+			'button[aria-label="Next hint"]',
+		) as HTMLButtonElement;
+		const getSlideText = () =>
+			container.querySelector(".base-list-entry-text-inner")?.textContent;
+
+		// Advance to index 2 ("Hint 3")
+		fireEvent.click(nextButton);
+		fireEvent.click(nextButton);
+		expect(getSlideText()).toBe("Hint 3");
+
+		// Shrink to 2 slides: index 2 wraps via 2 % 2 = 0 ("Hint 1") instead of out-of-bounds undefined
+		const twoSlideItem = makeItem({
+			hint1: "Hint 1",
+			hint2: "Hint 2",
+			hint3: undefined,
+		});
+		rerender(<Carousel item={twoSlideItem} onClickItem={vi.fn()} />);
+
+		expect(getSlideText()).toBe("Hint 1");
+
+		fireEvent.click(nextButton);
+		expect(getSlideText()).toBe("Hint 2");
+	});
+
+	it('renders chevron buttons with type="button" and descriptive aria-labels', () => {
+		const { container } = render(
+			<Carousel item={makeItem()} onClickItem={vi.fn()} />,
+		);
+
+		const buttons = container.querySelectorAll(
+			"button.base-list-entry-body-button",
+		);
+		expect(buttons).toHaveLength(2);
+		expect(buttons[0]?.getAttribute("type")).toBe("button");
+		expect(buttons[0]?.getAttribute("aria-label")).toBe("Previous hint");
+		expect(buttons[1]?.getAttribute("type")).toBe("button");
+		expect(buttons[1]?.getAttribute("aria-label")).toBe("Next hint");
+	});
+
+	it("activates .base-list-entry-text via Enter and Space keys", () => {
+		const onClickItem = vi.fn();
+		const item = makeItem({ file: createMockFile("folder/keyboard.md") });
+		const { container } = render(
+			<Carousel item={item} onClickItem={onClickItem} />,
+		);
+
+		const textContainer = container.querySelector(
+			".base-list-entry-text",
+		) as HTMLElement;
+		expect(textContainer.getAttribute("role")).toBe("button");
+		expect(textContainer.getAttribute("tabindex")).toBe("0");
+
+		fireEvent.keyDown(textContainer, { key: "Enter" });
+		expect(onClickItem).toHaveBeenCalledTimes(1);
+		expect(onClickItem.mock.calls[0]?.[1]).toBe("folder/keyboard.md");
+
+		const spaceEvent = new KeyboardEvent("keydown", {
+			key: " ",
+			bubbles: true,
+			cancelable: true,
+		});
+		textContainer.dispatchEvent(spaceEvent);
+		expect(spaceEvent.defaultPrevented).toBe(true);
+		expect(onClickItem).toHaveBeenCalledTimes(2);
+		expect(onClickItem.mock.calls[1]?.[1]).toBe("folder/keyboard.md");
+
+		fireEvent.keyDown(textContainer, { key: "Escape" });
+		expect(onClickItem).toHaveBeenCalledTimes(2);
+	});
 });

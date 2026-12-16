@@ -56,7 +56,6 @@ describe("ViewOption definitions", () => {
 				type: "property",
 				displayName: "Readings",
 				key: "readings",
-				default: "-,-,-,-",
 			},
 			{
 				type: "dropdown",
@@ -75,9 +74,8 @@ describe("ViewOption definitions", () => {
 });
 
 describe("getSinitsaViewOptions / getRandomViewOptionValue / getStaticViewOptionValue", () => {
-	test("getRandomViewOptionValue and getStaticViewOptionValue alias getSinitsaViewOptions", () => {
+	test("getRandomViewOptionValue aliases getSinitsaViewOptions", () => {
 		expect(getRandomViewOptionValue).toBe(getSinitsaViewOptions);
-		expect(getStaticViewOptionValue).toBe(getSinitsaViewOptions);
 	});
 
 	test("returns default values when config keys are unset", () => {
@@ -99,8 +97,24 @@ describe("getSinitsaViewOptions / getRandomViewOptionValue / getStaticViewOption
 			hint1: "file.basename",
 			hint2: undefined,
 			hint3: undefined,
-			count: 5,
 		});
+	});
+
+	test("getStaticViewOptionValue returns hint1, hint2, hint3 without count", () => {
+		const config = createMockConfig({
+			hint1: "note.kanji" as BasesPropertyId,
+			hint2: "note.reading" as BasesPropertyId,
+			hint3: "note.meaning" as BasesPropertyId,
+			count: 12,
+		});
+
+		const result = getStaticViewOptionValue(config);
+		expect(result).toEqual({
+			hint1: "note.kanji",
+			hint2: "note.reading",
+			hint3: "note.meaning",
+		});
+		expect("count" in result).toBe(false);
 	});
 
 	test("returns custom configured values and parses count as base-10 integer", () => {
@@ -132,6 +146,27 @@ describe("getSinitsaViewOptions / getRandomViewOptionValue / getStaticViewOption
 			count: 15,
 		});
 	});
+
+	test("falls back to 5 when count is NaN and clamps out-of-range values to [1, 20]", () => {
+		expect(
+			getSinitsaViewOptions(createMockConfig({ count: "not-a-number" })).count,
+		).toBe(5);
+		expect(
+			getSinitsaViewOptions(createMockConfig({ count: "" })).count,
+		).toBe(5);
+		expect(
+			getSinitsaViewOptions(createMockConfig({ count: 0 })).count,
+		).toBe(1);
+		expect(
+			getSinitsaViewOptions(createMockConfig({ count: -10 })).count,
+		).toBe(1);
+		expect(
+			getSinitsaViewOptions(createMockConfig({ count: 25 })).count,
+		).toBe(20);
+		expect(
+			getSinitsaViewOptions(createMockConfig({ count: "100" })).count,
+		).toBe(20);
+	});
 });
 
 describe(getObfuscatedViewOptionValue.name, () => {
@@ -140,7 +175,7 @@ describe(getObfuscatedViewOptionValue.name, () => {
 
 		expect(getObfuscatedViewOptionValue(config)).toEqual({
 			answer: "file.basename",
-			readings: "-,-,-,-",
+			readings: undefined,
 			index: 0,
 			count: 5,
 		});
@@ -157,6 +192,30 @@ describe(getObfuscatedViewOptionValue.name, () => {
 		});
 
 		expect(getObfuscatedViewOptionValue(config).index).toBe(expectedIndex);
+	});
+
+	test("falls back to 0 when index is invalid", () => {
+		expect(
+			getObfuscatedViewOptionValue(createMockConfig({ index: "9" })).index,
+		).toBe(0);
+		expect(
+			getObfuscatedViewOptionValue(createMockConfig({ index: "invalid" })).index,
+		).toBe(0);
+		expect(
+			getObfuscatedViewOptionValue(createMockConfig({ index: "toString" })).index,
+		).toBe(0);
+	});
+
+	test("falls back to 5 when count is NaN and clamps out-of-range values to [1, 20]", () => {
+		expect(
+			getObfuscatedViewOptionValue(createMockConfig({ count: "abc" })).count,
+		).toBe(5);
+		expect(
+			getObfuscatedViewOptionValue(createMockConfig({ count: 0 })).count,
+		).toBe(1);
+		expect(
+			getObfuscatedViewOptionValue(createMockConfig({ count: 99 })).count,
+		).toBe(20);
 	});
 
 	test("returns custom answer, readings, index, and base-10 parsed count", () => {

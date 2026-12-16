@@ -112,4 +112,57 @@ describe(`${generateIndices.name}`, () => {
 		expect(new Set(first).size).toBe(5);
 		expect(first.every((n) => n >= 0 && n < 20)).toBe(true);
 	});
+
+	test("should normalize seed 0 without looping infinitely", () => {
+		const result = generateIndices(0, 5, 10);
+		expect(result).toHaveLength(5);
+		expect(new Set(result).size).toBe(5);
+		expect(result.every((n) => Number.isInteger(n) && n >= 0 && n < 10)).toBe(
+			true
+		);
+	});
+
+	test("should normalize seed equal to MODULUS (2147483647) and its multiples", () => {
+		const atModulus = generateIndices(2147483647, 5, 10);
+		const atDoubleModulus = generateIndices(2147483647 * 2, 5, 10);
+		const atModulusMinusOne = generateIndices(2147483646, 5, 10);
+
+		for (const result of [atModulus, atDoubleModulus, atModulusMinusOne]) {
+			expect(result).toHaveLength(5);
+			expect(new Set(result).size).toBe(5);
+			expect(result.every((n) => Number.isInteger(n) && n >= 0 && n < 10)).toBe(
+				true
+			);
+		}
+	});
+
+	test.each([-42, 3.75, -12.9, NaN, Infinity, -Infinity])(
+		"should normalize invalid or non-standard seed %s to valid integer indices",
+		(seed) => {
+			const result = generateIndices(seed, 5, 10);
+			expect(result).toHaveLength(5);
+			expect(new Set(result).size).toBe(5);
+			expect(result.every((n) => Number.isInteger(n) && n >= 0 && n < 10)).toBe(
+				true
+			);
+		}
+	);
+
+	test.each([
+		[-1, 5],
+		[2, -1],
+		[1.5, 5],
+		[2, 5.5],
+		[NaN, 5],
+		[2, NaN],
+		[Infinity, 5],
+		[2, Infinity],
+	])(
+		"should throw for negative or non-integer count=%s / limit=%s",
+		(count, limit) => {
+			expect(() => generateIndices(testSeed, count, limit)).toThrow(
+				"Count and limit must be non-negative integers."
+			);
+		}
+	);
 });

@@ -22,26 +22,34 @@ export const ScoreControl = ({
 	return (
 		<div className="base-list-entry-footer">
 			<button
+				type="button"
 				className="base-list-score-adjust-button"
+				aria-label="Decrease score by 5"
 				onClick={() => onChangeScore(index, item.file, -5)}
 			>
 				<ChevronsLeftIcon />
 			</button>
 			<button
+				type="button"
 				className="base-list-score-adjust-button"
+				aria-label="Decrease score by 1"
 				onClick={() => onChangeScore(index, item.file, -1)}
 			>
 				<ChevronLeftIcon />
 			</button>
 			<div className="base-list-entry-score">{item.score}</div>
 			<button
+				type="button"
 				className="base-list-score-adjust-button"
+				aria-label="Increase score by 1"
 				onClick={() => onChangeScore(index, item.file, 1)}
 			>
 				<ChevronRightIcon />
 			</button>
 			<button
+				type="button"
 				className="base-list-score-adjust-button"
+				aria-label="Increase score by 5"
 				onClick={() => onChangeScore(index, item.file, 5)}
 			>
 				<ChevronsRightIcon />

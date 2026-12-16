@@ -8,6 +8,7 @@ import type {
 	BasesViewConfig,
 	QueryController,
 	TFile,
+	Value,
 } from "obsidian";
 import type { SettingsStore } from "../src/main";
 
@@ -32,6 +33,7 @@ export type MockAppContext = {
 	vaultFiles: Map<string, TFile>;
 	openLinkText: ReturnType<typeof vi.fn>;
 	processFrontMatter: ReturnType<typeof vi.fn>;
+	getFileCache: ReturnType<typeof vi.fn>;
 	getFileByPath: ReturnType<typeof vi.fn>;
 	getResourcePath: ReturnType<typeof vi.fn>;
 };
@@ -58,6 +60,11 @@ export function createMockApp(options?: {
 			frontmatterByPath.set(file.path, fm);
 		},
 	);
+	const getFileCache = vi.fn((file: TFile) =>
+		frontmatterByPath.has(file.path)
+			? { frontmatter: frontmatterByPath.get(file.path) }
+			: null,
+	);
 	const openLinkText = vi.fn();
 
 	const app = {
@@ -67,6 +74,9 @@ export function createMockApp(options?: {
 		},
 		fileManager: {
 			processFrontMatter,
+		},
+		metadataCache: {
+			getFileCache,
 		},
 		workspace: {
 			openLinkText,
@@ -79,9 +89,17 @@ export function createMockApp(options?: {
 		vaultFiles,
 		openLinkText,
 		processFrontMatter,
+		getFileCache,
 		getFileByPath,
 		getResourcePath,
 	};
+}
+
+export function createMockNullValue(): Value {
+	return {
+		toString: () => "null",
+		isTruthy: () => false,
+	} as unknown as Value;
 }
 
 export function createMockEntry(

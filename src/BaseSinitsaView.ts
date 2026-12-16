@@ -1,19 +1,19 @@
-import {
-	BasesEntry,
-	BasesView,
-	HoverParent,
-	HoverPopover,
-	Keymap,
-	QueryController,
-	TFile,
-} from "obsidian";
+import { Signal } from "@preact/signals";
+import { BasesEntry, BasesView, Keymap, QueryController, TFile } from "obsidian";
+import { render } from "preact";
 import { SettingsStore } from "./main";
 import { generateIndices } from "./randomIndices";
+import { BaseItem } from "./store";
 
-export abstract class BaseSinitsaView extends BasesView implements HoverParent {
-	hoverPopover!: HoverPopover | null;
+type SeededSettings = {
+	seed: number;
+	seeds?: Record<string, number>;
+};
+
+export abstract class BaseSinitsaView extends BasesView {
 	readonly settingsStore: SettingsStore;
 	protected containerEl: HTMLElement;
+	private updateSeq = 0;
 
 	constructor(
 		controller: QueryController,
@@ -21,20 +21,38 @@ export abstract class BaseSinitsaView extends BasesView implements HoverParent {
 		settingsStore: SettingsStore,
 	) {
 		super(controller);
-		this.containerEl = parentEl.createDiv("bases-example-view-container");
+		this.containerEl = parentEl.createDiv("sinitsa-view-container");
 		this.settingsStore = settingsStore;
 	}
 
+	public onunload(): void {
+		render(null, this.containerEl);
+	}
+
+	protected parseScore = (raw: unknown): number => {
+		if (typeof raw === "number") {
+			return Number.isFinite(raw) ? raw : 0;
+		}
+		if (typeof raw === "string") {
+			const trimmed = raw.trim();
+			if (trimmed === "") {
+				return 0;
+			}
+			const parsed = Number(trimmed);
+			return Number.isFinite(parsed) ? parsed : 0;
+		}
+		return 0;
+	};
+
 	protected getScore = async (file: TFile): Promise<number> => {
-		let score = 0;
 		try {
-			await this.app.fileManager.processFrontMatter(file, (fm) => {
-				score = fm.score ?? 0;
-			});
+			const raw =
+				this.app.metadataCache.getFileCache(file)?.frontmatter?.score;
+			return this.parseScore(raw);
 		} catch (error: unknown) {
 			console.error(error);
+			return 0;
 		}
-		return score;
 	};
 
 	protected changeScore = async (
@@ -44,7 +62,7 @@ export abstract class BaseSinitsaView extends BasesView implements HoverParent {
 		let score = 0;
 		try {
 			await this.app.fileManager.processFrontMatter(file, (fm) => {
-				const nextScore = (fm.score ?? 0) + delta;
+				const nextScore = this.parseScore(fm.score) + delta;
 				score = Math.min(Math.max(0, nextScore), 100);
 				fm.score = score;
 			});
@@ -54,13 +72,55 @@ export abstract class BaseSinitsaView extends BasesView implements HoverParent {
 		return score;
 	};
 
+	protected nextUpdateToken = (): number => ++this.updateSeq;
+
+	protected isCurrentUpdate = (token: number): boolean =>
+		token === this.updateSeq;
+
+	protected getSeed = (): number =>
+		(this.settingsStore.settings as SeededSettings).seeds?.[this.type] ??
+		this.settingsStore.settings.seed;
+
+	protected runShuffle = async (): Promise<void> => {
+		const settings = this.settingsStore.settings as SeededSettings;
+		settings.seeds = {
+			...settings.seeds,
+			[this.type]: Date.now(),
+		};
+		try {
+			await this.settingsStore.saveSettings();
+		} catch (error: unknown) {
+			console.error(error);
+		}
+		try {
+			await this.onDataUpdated();
+		} catch (error: unknown) {
+			console.error(error);
+		}
+	};
+
+	protected updateItemScore = async <T extends BaseItem>(
+		itemsSignal: Signal<T[]>,
+		index: number,
+		file: TFile,
+		delta: number,
+	): Promise<void> => {
+		const score = await this.changeScore(file, delta);
+		if (index < 0 || index >= itemsSignal.value.length) {
+			return;
+		}
+		itemsSignal.value = itemsSignal.value.map((item, i) =>
+			i === index ? { ...item, score } : item,
+		);
+	};
+
 	protected getAllEntries = (): BasesEntry[] =>
 		this.data.groupedData.flatMap((group) => group.entries);
 
 	protected getSampledEntries = (count: number): BasesEntry[] => {
 		const entries = this.getAllEntries();
 		const indices = generateIndices(
-			this.settingsStore.settings.seed,
+			this.getSeed(),
 			Math.min(count, entries.length),
 			entries.length,
 		);

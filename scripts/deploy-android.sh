@@ -3,11 +3,16 @@ set -e
 
 # Determine project root directory
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-ENV_FILE="$SCRIPT_DIR/../.env"
+PROJECT_ROOT="$SCRIPT_DIR/.."
+ENV_FILE="$PROJECT_ROOT/.env"
 
-# Load variables from .env
+# Safely parse ADB_DEST_DIR from .env without executing arbitrary shell code
 if [ -f "$ENV_FILE" ]; then
-	source "$ENV_FILE"
+	ADB_DEST_DIR="$(grep -E '^[[:space:]]*(export[[:space:]]+)?ADB_DEST_DIR=' "$ENV_FILE" | tail -n 1 | tr -d '\r' | sed -E 's/^[[:space:]]*(export[[:space:]]+)?ADB_DEST_DIR=[[:space:]]*//; s/[[:space:]]+$//' || true)"
+	ADB_DEST_DIR="${ADB_DEST_DIR#\"}"
+	ADB_DEST_DIR="${ADB_DEST_DIR%\"}"
+	ADB_DEST_DIR="${ADB_DEST_DIR#\'}"
+	ADB_DEST_DIR="${ADB_DEST_DIR%\'}"
 else
 	echo "Error: .env file not found at $ENV_FILE" >&2
 	exit 1
@@ -20,6 +25,8 @@ if [ -z "$ADB_DEST_DIR" ]; then
 fi
 
 DEST_DIR="$ADB_DEST_DIR"
+
+cd "$PROJECT_ROOT"
 
 echo "=== Building plugin ==="
 npm run build

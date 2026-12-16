@@ -1,10 +1,5 @@
 import { afterEach, vi } from "vitest";
 import { cleanup } from "@testing-library/preact";
-import {
-	obfuscatedItemsSignal,
-	randomItemsSignal,
-	staticItemsSignal,
-} from "../src/store";
 
 if (typeof HTMLElement !== "undefined" && !HTMLElement.prototype.createDiv) {
 	HTMLElement.prototype.createDiv = function (
@@ -30,8 +25,5 @@ if (typeof HTMLElement !== "undefined" && !HTMLElement.prototype.createDiv) {
 
 afterEach(() => {
 	cleanup();
-	randomItemsSignal.value = [];
-	staticItemsSignal.value = [];
-	obfuscatedItemsSignal.value = [];
 	vi.clearAllMocks();
 });

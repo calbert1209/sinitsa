@@ -1,46 +1,31 @@
 import { TFile } from "obsidian";
-import { getObfuscatedViewOptionValue } from "../ViewOption";
 import { createElement, render } from "preact";
 import { ObfuscatedViewApp } from "../App";
-import {
-	ObfuscatedItem,
-	obfuscatedItemsSignal,
-} from "../store";
 import { BaseSinitsaView } from "../BaseSinitsaView";
+import { createItemsSignal, ObfuscatedItem } from "../store";
 import { resolveHintValue } from "../utils";
+import { getObfuscatedViewOptionValue } from "../ViewOption";
 
 export const RandomPartialViewType = "random-partial-view";
 
 export class RandomPartialView extends BaseSinitsaView {
 	readonly type = RandomPartialViewType;
+	private readonly itemsSignal = createItemsSignal<ObfuscatedItem>();
 
-	private onChangeScore = async (index: number, file: TFile, d: number) => {
-		const score = await this.changeScore(file, d);
+	private onChangeScore = (
+		index: number,
+		file: TFile,
+		d: number,
+	): Promise<void> => this.updateItemScore(this.itemsSignal, index, file, d);
 
-		obfuscatedItemsSignal.value = obfuscatedItemsSignal.value.map(
-			(item: ObfuscatedItem, i: number) => {
-				if (i === index) {
-					return {
-						...item,
-						score,
-					};
-				}
-
-				return item;
-			},
-		);
-	};
-
-	private onShuffle = () => {
-		this.settingsStore.settings.seed = Date.now();
-		// Intentionally firing and forgetting.
-		this.settingsStore.saveSettings().catch(console.error);
-		void this.onDataUpdated();
+	private onShuffle = (): void => {
+		void this.runShuffle();
 	};
 
 	public onload(): void {
 		render(
 			createElement(ObfuscatedViewApp, {
+				itemsSignal: this.itemsSignal,
 				onChangeScore: this.onChangeScore,
 				onClickItem: this.onClickItem,
 				onShuffle: this.onShuffle,
@@ -50,18 +35,24 @@ export class RandomPartialView extends BaseSinitsaView {
 	}
 
 	public async onDataUpdated(): Promise<void> {
-		const { answer, readings, index: charIndex, count } = getObfuscatedViewOptionValue(
-			this.config,
-		);
+		const token = this.nextUpdateToken();
+		const {
+			answer,
+			readings,
+			index: charIndex,
+			count,
+		} = getObfuscatedViewOptionValue(this.config);
 		const pickedEntries = this.getSampledEntries(count);
 		const obfuscatedItems: ObfuscatedItem[] = [];
 
 		for (let i = 0; i < pickedEntries.length; i++) {
 			const entry = pickedEntries[i];
 			const safeAnswer = resolveHintValue(this.app, entry, answer);
-			const rawReadings = resolveHintValue(this.app, entry, readings);
+			const rawReadings =
+				resolveHintValue(this.app, entry, readings) ?? "-,-,-,-";
 			const safeReadings =
-				rawReadings && rawReadings.split(",").length > 4
+				!rawReadings.startsWith("app://") &&
+				rawReadings.split(",").length > 4
 					? rawReadings.split(",").slice(0, 4).join(",")
 					: rawReadings;
 
@@ -76,6 +67,10 @@ export class RandomPartialView extends BaseSinitsaView {
 			});
 		}
 
-		obfuscatedItemsSignal.value = obfuscatedItems;
+		if (!this.isCurrentUpdate(token)) {
+			return;
+		}
+
+		this.itemsSignal.value = obfuscatedItems;
 	}
 }
