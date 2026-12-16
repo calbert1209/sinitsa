@@ -10,7 +10,7 @@ This plugin registers three custom Base Views:
 * **Seeded Shuffle:** Deterministically selects a random sample of notes/items from the bases group based on a seed.
 * **Interactive Shuffle:** Click the **Shuffle** button (represented by a dice icon) to generate a new seed and retrieve a fresh random set of items.
 * **Hint Carousel:** Interactively cycles through up to three properties (Hint 1, Hint 2, and Hint 3). Supports rendering local images (paths starting with `images/` mapped via app vault resources) directly in the card.
-* **Score Adjuster:** A footer control panel containing adjustments (`-5`, `-1`, `+1`, `+5`) that directly edits the frontmatter `score` field of the item's markdown file.
+* **Score Adjuster:** A footer control panel containing adjustments (`-5`, `-1`, `+1`, `+5`) that directly edits the frontmatter `score` field of the item's markdown file (clamped between `0` and `100`, defaulting to `0`).
 * **Navigation:** Click on items to open the note/file (supports modifier keys to open in a new tab).
 
 ### 2. Static Sample View
@@ -53,7 +53,7 @@ npm install
 ```
 
 ### Local Dev (Watch Mode)
-Create a `.env` file in the project root containing your Obsidian vault's plugin directory:
+Create a `.env` file in the project root (see `example.env`) containing your Obsidian vault's plugin directory:
 ```env
 OUTPUT_DIR=/path/to/your/vault/.obsidian/plugins/calbert-sinitsa
 ```
@@ -62,17 +62,34 @@ Start the build process in watch mode:
 ```bash
 npm run dev
 ```
-Whenever files change, the plugin automatically rebuilds into `./dist` and copies the compiled files (`main.js`, `manifest.json`, `styles.css`) directly to your vault's destination directory.
+Whenever files change, esbuild rebuilds into `./dist` (`main.js`, `manifest.json`, `styles.css`). If `copyToVaultPlugin` is enabled in `scripts/esbuild.config.mjs`, it also copies the compiled files directly to `OUTPUT_DIR`.
 
 ### Production Build
 
-To compile a production-ready build (outputs to `./dist`):
+To typecheck and compile a production-ready build (outputs to `./dist`):
 ```bash
 npm run build
 ```
 
-### Testing
+### Android Deployment
+
+To build and push the compiled artifacts (`main.js`, `manifest.json`, `styles.css`) to an Android device over ADB, set `ADB_DEST_DIR` in `.env` and run:
+```bash
+./scripts/deploy-android.sh
+```
+
+### Typechecking & Testing
+Run TypeScript typechecking:
+```bash
+npm run typecheck
+```
+
 Run unit tests with Vitest:
 ```bash
 npm run test
+```
+
+Run unit tests with coverage:
+```bash
+npm run test:coverage
 ```

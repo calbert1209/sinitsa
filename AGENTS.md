@@ -8,11 +8,12 @@
 
 ## Environment & tooling
 
-- Node.js: Current LTS (Node 18+).
+- Node.js: `.nvmrc` specifies `24.18.0` (Node 18+ compatible).
 - **Package manager: npm** (`package.json` defines npm scripts and dependencies).
 - **Bundler: esbuild** (using `scripts/esbuild.config.mjs`).
-  - In development watch mode (`npm run dev`), esbuild compiles output to `./dist` and copies it to the dev vault plugin directory specified by `OUTPUT_DIR` in the `.env` file.
-  - In production build (`npm run build`), esbuild compiles output to `./dist` (without copying to the dev vault).
+  - In development watch mode (`npm run dev`), esbuild compiles output to `./dist` (and copies to `OUTPUT_DIR` from `.env` if `copyToVaultPlugin` is enabled in `scripts/esbuild.config.mjs`).
+  - In production build (`npm run build`), `tsc -noEmit -skipLibCheck` runs first, then esbuild compiles minified output to `./dist` (without copying to the dev vault).
+- **Test runner: Vitest** (configured in `vitest.config.ts`).
 - Types: `obsidian` type definitions.
 
 ### Install
@@ -39,6 +40,20 @@ npm run build
 npm run test
 ```
 
+### Typecheck
+
+```bash
+npm run typecheck
+```
+
+### Android Deploy (via ADB)
+
+Set `ADB_DEST_DIR` in `.env` (see `example.env`), then run:
+
+```bash
+./scripts/deploy-android.sh
+```
+
 ---
 
 ## File & folder conventions
@@ -49,15 +64,17 @@ npm run test
   ```
   src/
     main.ts                   # Plugin entry point (registers Random Sample, Static Sample, and Partial Reading views)
+    BaseSinitsaView.ts        # Abstract base class extending BasesView (shared score get/change 0–100 and note navigation)
     store.ts                  # State management using Preact signals
+    utils.ts                  # Shared helpers (e.g., resolveHintValue for property and vault image path resolution)
     App.tsx                   # Main Preact apps for views
     components/               # Shared components (Carousel, ScoreControl, Header, ObfuscatedReading)
     Icons/                    # Custom SVG Icons (Dice, Chevrons, etc.)
-    RandomSampleView/         # View logic and components for Random Sample View
-    StaticSampleView/         # View logic and components for Static Sample View
+    RandomSampleView/         # View logic for Random Sample View
+    StaticSampleView/         # View logic for Static Sample View
     RandomPartialView/        # View logic for Partial Reading View
-    ViewOption/               # Defines configuration options (Hint 1/2/3, Count slider, readings, index)
-    randomIndices/            # Seeds and generates deterministic random indices
+    ViewOption/               # Defines configuration options (Hint 1/2/3, Count slider, Answer, Readings, Revealed Char Index)
+    randomIndices/            # Seeds and generates deterministic random indices (+ Vitest unit tests)
     static/                   # Contains static assets (manifest.json, styles.css) copied to build dist
   ```
 - **Do not commit build artifacts**: Never commit `node_modules/`, `dist/`, or other generated files to version control.
@@ -91,14 +108,14 @@ npm run test
 
 ## Views & settings
 
-- **Bases Views:** Registered via `this.registerBasesView(...)`.
+- **Bases Views:** Registered via `this.registerBasesView(...)`. All views extend `BaseSinitsaView` (`src/BaseSinitsaView.ts`).
 - **Settings Store:** Loaded/saved asynchronously via `this.loadData()` and `this.saveData()`. Marked using TypeScript definite assignment modifier: `settings!: SinitsaPluginSettings;`.
 
 ---
 
 ## Coding conventions
 
-- TypeScript with `"strict": true` and `"noImplicitAny": true`.
+- TypeScript configured with `"noImplicitAny": true`, `"strictNullChecks": true`, and `"jsx": "react-jsx"` (`"jsxImportSource": "preact"`).
 - Preact component return types should use standard `JSX.Element` imported from `"preact"`.
 - Use relative imports (`../`) instead of `src/` prefix imports.
 - Prefer `async/await` over promise chains; handle errors gracefully.
