@@ -84,9 +84,14 @@ Run TypeScript typechecking:
 npm run typecheck
 ```
 
-Run unit tests with Vitest:
+Run unit and component tests with Vitest (single pass):
 ```bash
 npm run test
+```
+
+Run tests in watch mode:
+```bash
+npm run test:watch
 ```
 
 Run unit tests with coverage:

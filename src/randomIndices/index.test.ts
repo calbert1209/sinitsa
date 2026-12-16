@@ -98,4 +98,18 @@ describe(`${generateIndices.name}`, () => {
 		expect(result.length).toBe(2);
 		expect(result.every((n) => n >= 0 && n < 3)).toBe(true);
 	});
+
+	test("should return empty array when count === 0 and limit === 0", () => {
+		expect(generateIndices(testSeed, 0, 0)).toEqual([]);
+	});
+
+	test("should produce deterministic results for default seed 1977", () => {
+		const first = generateIndices(1977, 5, 20);
+		const second = generateIndices(1977, 5, 20);
+
+		expect(first).toEqual(second);
+		expect(first).toHaveLength(5);
+		expect(new Set(first).size).toBe(5);
+		expect(first.every((n) => n >= 0 && n < 20)).toBe(true);
+	});
 });

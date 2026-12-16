@@ -13,7 +13,7 @@
 - **Bundler: esbuild** (using `scripts/esbuild.config.mjs`).
   - In development watch mode (`npm run dev`), esbuild compiles output to `./dist` (and copies to `OUTPUT_DIR` from `.env` if `copyToVaultPlugin` is enabled in `scripts/esbuild.config.mjs`).
   - In production build (`npm run build`), `tsc -noEmit -skipLibCheck` runs first, then esbuild compiles minified output to `./dist` (without copying to the dev vault).
-- **Test runner: Vitest** (configured in `vitest.config.ts`).
+- **Test runner: Vitest** (configured in `vitest.config.ts` with `happy-dom`, `@testing-library/preact`, and an `obsidian` alias to `test/mocks/obsidian.ts`).
 - Types: `obsidian` type definitions.
 
 ### Install
@@ -37,7 +37,9 @@ npm run build
 ### Run Tests
 
 ```bash
-npm run test
+npm run test          # Single-pass Vitest run
+npm run test:watch    # Interactive watch mode
+npm run test:coverage # Run with v8 coverage report
 ```
 
 ### Typecheck
@@ -74,8 +76,13 @@ Set `ADB_DEST_DIR` in `.env` (see `example.env`), then run:
     StaticSampleView/         # View logic for Static Sample View
     RandomPartialView/        # View logic for Partial Reading View
     ViewOption/               # Defines configuration options (Hint 1/2/3, Count slider, Answer, Readings, Revealed Char Index)
-    randomIndices/            # Seeds and generates deterministic random indices (+ Vitest unit tests)
+    randomIndices/            # Seeds and generates deterministic random indices
     static/                   # Contains static assets (manifest.json, styles.css) copied to build dist
+    **/*.test.ts(x)           # Colocated Vitest unit and component tests
+  test/
+    setup.ts                  # Preact Testing Library cleanup, Obsidian DOM helpers, and signal reset
+    mocks/obsidian.ts         # Shared runtime stub for obsidian (BasesView, Plugin, Keymap, TFile)
+    factories.ts              # Reusable mock factories for App, BasesEntry, BasesViewConfig, and SettingsStore
   ```
 - **Do not commit build artifacts**: Never commit `node_modules/`, `dist/`, or other generated files to version control.
 - Generated output should be placed in `dist/`. Release artifacts must end up at the top level of the plugin folder in the vault (`main.js`, `manifest.json`, `styles.css`).
@@ -97,7 +104,8 @@ Set `ADB_DEST_DIR` in `.env` (see `example.env`), then run:
 
 ## Testing
 
-- Manual install for testing: copy `main.js`, `manifest.json`, and `styles.css` to:
+- **Automated tests**: Run `npm run test` (colocated `src/**/*.test.ts(x)` with `test/mocks/obsidian.ts`).
+- **Manual install for testing**: copy `main.js`, `manifest.json`, and `styles.css` to:
   ```
   <Vault>/.obsidian/plugins/calbert-sinitsa/
   ```
