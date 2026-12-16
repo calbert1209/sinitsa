@@ -1,8 +1,4 @@
-import {
-	QueryController,
-	TFile,
-} from "obsidian";
-import { SettingsStore } from "../main";
+import { TFile } from "obsidian";
 import { getStaticViewOptionValue } from "../ViewOption";
 import { createElement, render } from "preact";
 import { StaticViewApp } from "../App";
@@ -42,29 +38,28 @@ export class StaticSampleView extends BaseSinitsaView {
 
 	public async onDataUpdated(): Promise<void> {
 		const { hint1, hint2, hint3 } = getStaticViewOptionValue(this.config);
-		for (const group of this.data.groupedData) {
-			const items: Item[] = [];
+		const entries = this.getAllEntries();
+		const items: Item[] = [];
 
-			for (let i = 0; i < group.entries.length; i++) {
-				const entry = group.entries[i];
-				const [safeHint1, safeHint2, safeHint3] = [
-					hint1,
-					hint2,
-					hint3,
-				].map((hint) => resolveHintValue(this.app, entry, hint));
+		for (let i = 0; i < entries.length; i++) {
+			const entry = entries[i];
+			const [safeHint1, safeHint2, safeHint3] = [
+				hint1,
+				hint2,
+				hint3,
+			].map((hint) => resolveHintValue(this.app, entry, hint));
 
-				const score = await this.getScore(entry.file);
+			const score = await this.getScore(entry.file);
 
-				items.push({
-					hint1: safeHint1,
-					hint2: safeHint2,
-					hint3: safeHint3,
-					score,
-					file: entry.file,
-				});
-			}
-
-			staticItemsSignal.value = items;
+			items.push({
+				hint1: safeHint1,
+				hint2: safeHint2,
+				hint3: safeHint3,
+				score,
+				file: entry.file,
+			});
 		}
+
+		staticItemsSignal.value = items;
 	}
 }

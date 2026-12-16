@@ -241,10 +241,7 @@ describe("RandomPartialView", () => {
 			);
 		});
 
-		// Current-behavior quirk: onDataUpdated() maps [answer, readings] through the
-		// same comma-truncation helper, so values with > 4 comma-separated segments
-		// are truncated to the first 4 segments for BOTH readings and answer.
-		it("truncates comma-separated values with > 4 segments to 4 segments for both readings and answer (current behavior)", async () => {
+		it("truncates comma-separated readings with > 4 segments to 4 segments while leaving answer unmodified", async () => {
 			const file1 = createMockFile("long.md");
 			const file2 = createMockFile("exact.md");
 			const entries = [
@@ -279,7 +276,7 @@ describe("RandomPartialView", () => {
 			);
 
 			expect(longItem).toMatchObject({
-				answer: "1,2,3,4",
+				answer: "1,2,3,4,5,6",
 				readings: "a,b,c,d",
 			});
 			expect(exactItem).toMatchObject({
@@ -288,9 +285,7 @@ describe("RandomPartialView", () => {
 			});
 		});
 
-		// Current-behavior quirk: iterating groupedData assigns obfuscatedItemsSignal.value
-		// at the end of each group iteration, so later groups overwrite earlier ones.
-		it("overwrites obfuscatedItemsSignal.value across multiple groupedData groups so the last group wins (current behavior)", async () => {
+		it("flattens multiple groupedData groups into one sample pool for obfuscatedItemsSignal.value", async () => {
 			const group1File = createMockFile("group1/a.md");
 			const group2File = createMockFile("group2/b.md");
 			const group1 = [
@@ -312,14 +307,19 @@ describe("RandomPartialView", () => {
 
 			await view.onDataUpdated();
 
-			expect(obfuscatedItemsSignal.value).toHaveLength(1);
-			expect(obfuscatedItemsSignal.value[0].file).toBe(group2File);
-			expect(obfuscatedItemsSignal.value[0].answer).toBe("second");
+			const expectedIndices = generateIndices(5, 2, 2);
+			const expectedFiles = [group1File, group2File];
+			const expectedAnswers = ["first", "second"];
+			expect(obfuscatedItemsSignal.value).toHaveLength(2);
+			expect(obfuscatedItemsSignal.value.map((item) => item.file)).toEqual(
+				expectedIndices.map((idx) => expectedFiles[idx]),
+			);
+			expect(obfuscatedItemsSignal.value.map((item) => item.answer)).toEqual(
+				expectedIndices.map((idx) => expectedAnswers[idx]),
+			);
 		});
 
-		// Current-behavior quirk: when groupedData is empty, the loop body never executes,
-		// leaving any prior obfuscatedItemsSignal.value items intact.
-		it("leaves prior obfuscatedItemsSignal.value items intact when groupedData is empty (current behavior)", async () => {
+		it("clears obfuscatedItemsSignal.value to [] when groupedData is empty", async () => {
 			const initialFile = createMockFile("initial.md");
 			const initialEntry = createMockEntry(initialFile, {
 				answerProp: "kept",
@@ -337,13 +337,12 @@ describe("RandomPartialView", () => {
 			});
 
 			await view.onDataUpdated();
-			const priorItems = [...obfuscatedItemsSignal.value];
-			expect(priorItems).toHaveLength(1);
+			expect(obfuscatedItemsSignal.value).toHaveLength(1);
 
 			view.data = createMockQueryResult([]);
 			await view.onDataUpdated();
 
-			expect(obfuscatedItemsSignal.value).toEqual(priorItems);
+			expect(obfuscatedItemsSignal.value).toEqual([]);
 		});
 	});
 

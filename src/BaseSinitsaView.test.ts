@@ -1,12 +1,15 @@
-import { Keymap, TFile } from "obsidian";
+import { BasesEntry, Keymap, TFile } from "obsidian";
 import { BaseSinitsaView } from "./BaseSinitsaView";
 import type { SettingsStore } from "./main";
 import {
 	createMockApp,
 	createMockController,
+	createMockEntry,
 	createMockFile,
+	createMockQueryResult,
 	createMockSettingsStore,
 } from "../test/factories";
+import { generateIndices } from "./randomIndices";
 
 class ConcreteSinitsaView extends BaseSinitsaView {
 	readonly type = "test-sinitsa-view";
@@ -27,6 +30,14 @@ class ConcreteSinitsaView extends BaseSinitsaView {
 
 	exposeOnClickItem(event: MouseEvent, filePath: string): void {
 		this.onClickItem(event, filePath);
+	}
+
+	exposeGetAllEntries(): BasesEntry[] {
+		return this.getAllEntries();
+	}
+
+	exposeGetSampledEntries(count: number): BasesEntry[] {
+		return this.getSampledEntries(count);
 	}
 }
 
@@ -217,6 +228,37 @@ describe("BaseSinitsaView", () => {
 			expect(Keymap.isModEvent).toHaveBeenCalledWith(event);
 			expect(openLinkText).toHaveBeenCalledTimes(1);
 			expect(openLinkText).toHaveBeenCalledWith("folder/note.md", "", true);
+		});
+	});
+
+	describe("getAllEntries and getSampledEntries", () => {
+		it("getAllEntries() flattens multiple groupedData groups in order and returns [] when empty", () => {
+			const { view } = createView();
+			const entry1 = createMockEntry(createMockFile("a.md"));
+			const entry2 = createMockEntry(createMockFile("b.md"));
+			const entry3 = createMockEntry(createMockFile("c.md"));
+
+			view.data = createMockQueryResult([[entry1], [entry2, entry3]]);
+			expect(view.exposeGetAllEntries()).toEqual([entry1, entry2, entry3]);
+
+			view.data = createMockQueryResult([]);
+			expect(view.exposeGetAllEntries()).toEqual([]);
+		});
+
+		it("getSampledEntries() samples deterministically across flattened groups and returns [] when empty", () => {
+			const { view } = createView({ seed: 1977 });
+			const entry1 = createMockEntry(createMockFile("a.md"));
+			const entry2 = createMockEntry(createMockFile("b.md"));
+			const entry3 = createMockEntry(createMockFile("c.md"));
+			const all = [entry1, entry2, entry3];
+
+			view.data = createMockQueryResult([[entry1], [entry2, entry3]]);
+			const expected = generateIndices(1977, 2, 3).map((idx) => all[idx]);
+			expect(view.exposeGetSampledEntries(2)).toEqual(expected);
+			expect(view.exposeGetSampledEntries(10)).toHaveLength(3);
+
+			view.data = createMockQueryResult([]);
+			expect(view.exposeGetSampledEntries(5)).toEqual([]);
 		});
 	});
 });

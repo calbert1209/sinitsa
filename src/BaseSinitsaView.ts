@@ -1,4 +1,5 @@
 import {
+	BasesEntry,
 	BasesView,
 	HoverParent,
 	HoverPopover,
@@ -7,6 +8,7 @@ import {
 	TFile,
 } from "obsidian";
 import { SettingsStore } from "./main";
+import { generateIndices } from "./randomIndices";
 
 export abstract class BaseSinitsaView extends BasesView implements HoverParent {
 	hoverPopover!: HoverPopover | null;
@@ -50,6 +52,19 @@ export abstract class BaseSinitsaView extends BasesView implements HoverParent {
 			console.error(error);
 		}
 		return score;
+	};
+
+	protected getAllEntries = (): BasesEntry[] =>
+		this.data.groupedData.flatMap((group) => group.entries);
+
+	protected getSampledEntries = (count: number): BasesEntry[] => {
+		const entries = this.getAllEntries();
+		const indices = generateIndices(
+			this.settingsStore.settings.seed,
+			Math.min(count, entries.length),
+			entries.length,
+		);
+		return indices.map((index) => entries[index]);
 	};
 
 	protected onClickItem = (event: MouseEvent, filePath: string) => {

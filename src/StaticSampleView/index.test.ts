@@ -209,10 +209,7 @@ describe("StaticSampleView", () => {
 		});
 	});
 
-	it("current-behavior quirk: multiple groupedData groups overwrite staticItemsSignal.value so last group wins", async () => {
-		// Current implementation assigns `staticItemsSignal.value = items` inside
-		// the `for (const group of this.data.groupedData)` loop, so each group
-		// overwrites the previous group's items and only the last group remains.
+	it("flattens multiple groupedData groups in order into staticItemsSignal.value", async () => {
 		const group1File = createMockFile("group1.md");
 		const group2File = createMockFile("group2.md");
 
@@ -234,6 +231,13 @@ describe("StaticSampleView", () => {
 
 		expect(staticItemsSignal.value).toEqual([
 			{
+				file: group1File,
+				hint1: "Group 1",
+				hint2: undefined,
+				hint3: undefined,
+				score: 11,
+			},
+			{
 				file: group2File,
 				hint1: "Group 2",
 				hint2: undefined,
@@ -243,10 +247,7 @@ describe("StaticSampleView", () => {
 		]);
 	});
 
-	it("current-behavior quirk: empty groupedData ([]) leaves prior staticItemsSignal.value items intact", async () => {
-		// Current implementation iterates `this.data.groupedData` without clearing
-		// `staticItemsSignal.value` beforehand, so an empty `groupedData` array
-		// leaves previously populated items in the signal untouched.
+	it("clears staticItemsSignal.value to [] when groupedData is empty", async () => {
 		const existingFile = createMockFile("existing.md");
 		const { view } = createView({
 			frontmatter: {
@@ -264,14 +265,6 @@ describe("StaticSampleView", () => {
 		view.data = createMockQueryResult([]);
 		await view.onDataUpdated();
 
-		expect(staticItemsSignal.value).toEqual([
-			{
-				file: existingFile,
-				hint1: "Existing",
-				hint2: undefined,
-				hint3: undefined,
-				score: 42,
-			},
-		]);
+		expect(staticItemsSignal.value).toEqual([]);
 	});
 });

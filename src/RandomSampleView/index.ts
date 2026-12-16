@@ -1,14 +1,8 @@
-import {
-	BasesEntry,
-	QueryController,
-	TFile,
-} from "obsidian";
-import { SettingsStore } from "../main";
+import { TFile } from "obsidian";
 import { getRandomViewOptionValue } from "../ViewOption";
 import { createElement, render } from "preact";
 import { RandomViewApp } from "../App";
 import { Item, randomItemsSignal } from "../store";
-import { generateIndices } from "../randomIndices";
 import { BaseSinitsaView } from "../BaseSinitsaView";
 import { resolveHintValue } from "../utils";
 
@@ -54,39 +48,28 @@ export class RandomSampleView extends BaseSinitsaView {
 		const { hint1, hint2, hint3, count } = getRandomViewOptionValue(
 			this.config,
 		);
-		for (const group of this.data.groupedData) {
-			const pickedEntries: BasesEntry[] = [];
-			const indices = generateIndices(
-				this.settingsStore.settings.seed,
-				Math.min(count, group.entries.length),
-				group.entries.length,
-			);
-			for (const index of indices) {
-				pickedEntries.push(group.entries[index]);
-			}
+		const pickedEntries = this.getSampledEntries(count);
+		const items: Item[] = [];
 
-			const items: Item[] = [];
+		for (let i = 0; i < pickedEntries.length; i++) {
+			const entry = pickedEntries[i];
+			const [safeHint1, safeHint2, safeHint3] = [
+				hint1,
+				hint2,
+				hint3,
+			].map((hint) => resolveHintValue(this.app, entry, hint));
 
-			for (let i = 0; i < pickedEntries.length; i++) {
-				const entry = pickedEntries[i];
-				const [safeHint1, safeHint2, safeHint3] = [
-					hint1,
-					hint2,
-					hint3,
-				].map((hint) => resolveHintValue(this.app, entry, hint));
+			const score = await this.getScore(entry.file);
 
-				const score = await this.getScore(entry.file);
-
-				items.push({
-					hint1: safeHint1,
-					hint2: safeHint2,
-					hint3: safeHint3,
-					score,
-					file: entry.file,
-				});
-			}
-
-			randomItemsSignal.value = items;
+			items.push({
+				hint1: safeHint1,
+				hint2: safeHint2,
+				hint3: safeHint3,
+				score,
+				file: entry.file,
+			});
 		}
+
+		randomItemsSignal.value = items;
 	}
 }

@@ -177,10 +177,7 @@ describe("ObfuscatedReading", () => {
 		expect(onClickItem.mock.calls[0]?.[1]).toBe("vocab/clicked.md");
 	});
 
-	it("keeps previous readingSlide when rerendered with only item.answer changed", () => {
-		// Documented current-behavior quirk in ObfuscatedReading:
-		// readingSlide's useMemo dependency array is [item.readings, item.index] and omits item.answer.
-		// Rerendering with only item.answer changed keeps the stale readingSlide while updating answerSlide.
+	it("recomputes readingSlide when rerendered with only item.answer changed", () => {
 		const onClickItem = vi.fn();
 		const initialItem = makeObfuscatedItem({
 			readings: "r0,r1,r2",
@@ -203,8 +200,8 @@ describe("ObfuscatedReading", () => {
 		});
 		rerender(<ObfuscatedReading item={updatedItem} onClickItem={onClickItem} />);
 
-		// readingSlide remains stale ("r0Br2" instead of "r0Yr2")
-		expect(getSlideText()).toBe("r0Br2");
+		// readingSlide recomputes with the new answer ("r0Yr2")
+		expect(getSlideText()).toBe("r0Yr2");
 
 		// answerSlide updates to "XYZ"
 		const rightButton = container.querySelectorAll(

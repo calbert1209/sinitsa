@@ -22,7 +22,7 @@ export const ObfuscatedReading = ({
 		const revealedChar = item.answer?.[item.index] ?? "";
 		readings[item.index] = revealedChar;
 		return readings.join("");
-	}, [item.readings, item.index]);
+	}, [item.readings, item.index, item.answer]);
 	const answerSlide = useMemo(() => item.answer ?? "", [item.answer]);
 
 	const shiftIndex = useCallback(

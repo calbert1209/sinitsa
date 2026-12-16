@@ -367,12 +367,11 @@ describe("RandomSampleView", () => {
 		);
 	});
 
-	it("current-behavior quirk: multiple groupedData groups overwrite randomItemsSignal.value so last group wins", async () => {
-		// Current implementation assigns `randomItemsSignal.value = items` inside
-		// the `for (const group of this.data.groupedData)` loop, so each group
-		// overwrites the previous group's items and only the last group survives.
+	it("flattens multiple groupedData groups into one sample pool for randomItemsSignal.value", async () => {
 		const group1File = createMockFile("group1.md");
 		const group2File = createMockFile("group2.md");
+		const group1Entry = createMockEntry(group1File, { "note.title": "Group 1" });
+		const group2Entry = createMockEntry(group2File, { "note.title": "Group 2" });
 
 		const { view } = createView({
 			seed: 1977,
@@ -384,15 +383,20 @@ describe("RandomSampleView", () => {
 				hint1: "note.title",
 				count: "5",
 			},
-			groups: [
-				[createMockEntry(group1File, { "note.title": "Group 1" })],
-				[createMockEntry(group2File, { "note.title": "Group 2" })],
-			],
+			groups: [[group1Entry], [group2Entry]],
 		});
 
 		await view.onDataUpdated();
 
-		expect(randomItemsSignal.value).toEqual([
+		const expectedIndices = generateIndices(1977, 2, 2);
+		const expectedItems = [
+			{
+				file: group1File,
+				hint1: "Group 1",
+				hint2: undefined,
+				hint3: undefined,
+				score: 12,
+			},
 			{
 				file: group2File,
 				hint1: "Group 2",
@@ -400,13 +404,13 @@ describe("RandomSampleView", () => {
 				hint3: undefined,
 				score: 34,
 			},
-		]);
+		];
+		expect(randomItemsSignal.value).toEqual(
+			expectedIndices.map((idx) => expectedItems[idx]),
+		);
 	});
 
-	it("current-behavior quirk: empty groupedData ([]) leaves prior randomItemsSignal.value items intact", async () => {
-		// Current implementation iterates `this.data.groupedData` without clearing
-		// `randomItemsSignal.value` beforehand, so an empty `groupedData` array
-		// leaves previously populated items in the signal untouched.
+	it("clears randomItemsSignal.value to [] when groupedData is empty", async () => {
 		const existingFile = createMockFile("existing.md");
 		const { view } = createView({
 			seed: 1977,
@@ -426,14 +430,6 @@ describe("RandomSampleView", () => {
 		view.data = createMockQueryResult([]);
 		await view.onDataUpdated();
 
-		expect(randomItemsSignal.value).toEqual([
-			{
-				file: existingFile,
-				hint1: "Existing",
-				hint2: undefined,
-				hint3: undefined,
-				score: 50,
-			},
-		]);
+		expect(randomItemsSignal.value).toEqual([]);
 	});
 });

@@ -1,7 +1,4 @@
-import {
-	BasesEntry,
-	TFile,
-} from "obsidian";
+import { TFile } from "obsidian";
 import { getObfuscatedViewOptionValue } from "../ViewOption";
 import { createElement, render } from "preact";
 import { ObfuscatedViewApp } from "../App";
@@ -9,7 +6,6 @@ import {
 	ObfuscatedItem,
 	obfuscatedItemsSignal,
 } from "../store";
-import { generateIndices } from "../randomIndices";
 import { BaseSinitsaView } from "../BaseSinitsaView";
 import { resolveHintValue } from "../utils";
 
@@ -57,44 +53,29 @@ export class RandomPartialView extends BaseSinitsaView {
 		const { answer, readings, index: charIndex, count } = getObfuscatedViewOptionValue(
 			this.config,
 		);
-		for (const group of this.data.groupedData) {
-			const pickedEntries: BasesEntry[] = [];
-			const indices = generateIndices(
-				this.settingsStore.settings.seed,
-				Math.min(count, group.entries.length),
-				group.entries.length,
-			);
-			for (const index of indices) {
-				pickedEntries.push(group.entries[index]);
-			}
+		const pickedEntries = this.getSampledEntries(count);
+		const obfuscatedItems: ObfuscatedItem[] = [];
 
-			const obfuscatedItems: ObfuscatedItem[] = [];
+		for (let i = 0; i < pickedEntries.length; i++) {
+			const entry = pickedEntries[i];
+			const safeAnswer = resolveHintValue(this.app, entry, answer);
+			const rawReadings = resolveHintValue(this.app, entry, readings);
+			const safeReadings =
+				rawReadings && rawReadings.split(",").length > 4
+					? rawReadings.split(",").slice(0, 4).join(",")
+					: rawReadings;
 
-			for (let i = 0; i < pickedEntries.length; i++) {
-				const entry = pickedEntries[i];
-				const [safeAnswer, safeReadings] = [answer, readings].map(
-					(hint) => {
-						const hintValue = resolveHintValue(this.app, entry, hint);
-						if (hintValue && hintValue.split(",").length > 4) {
-							return hintValue.split(",").slice(0, 4).join(",");
-						}
+			const score = await this.getScore(entry.file);
 
-						return hintValue;
-					},
-				);
-
-				const score = await this.getScore(entry.file);
-
-				obfuscatedItems.push({
-					answer: safeAnswer,
-					readings: safeReadings,
-					index: charIndex,
-					score,
-					file: entry.file,
-				});
-			}
-
-			obfuscatedItemsSignal.value = obfuscatedItems;
+			obfuscatedItems.push({
+				answer: safeAnswer,
+				readings: safeReadings,
+				index: charIndex,
+				score,
+				file: entry.file,
+			});
 		}
+
+		obfuscatedItemsSignal.value = obfuscatedItems;
 	}
 }
