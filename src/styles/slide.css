@@ -19,3 +19,17 @@
 	max-height: var(--sinitsa-image-max-height);
 	object-fit: cover;
 }
+
+.sinitsa-slide-missing-image {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	padding: 16px;
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+	font-weight: normal;
+	border: 1px dashed var(--background-modifier-border);
+	border-radius: var(--radius-s);
+}

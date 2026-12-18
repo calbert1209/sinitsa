@@ -32,17 +32,18 @@ describe("SlideContent", () => {
 		expect(img?.getAttribute("alt")).toBe("Bird");
 	});
 
-	it("renders missing-image fallback with path and title", () => {
+	it("renders missing-image placeholder with icon, label, and path tooltip", () => {
 		const { container } = render(
 			<SlideContent
 				content={{ kind: "missing-image", path: "images/missing.png" }}
 			/>,
 		);
 
-		const el = container.querySelector(".sinitsa-slide-text");
+		const el = container.querySelector(".sinitsa-slide-missing-image");
 		expect(el).not.toBeNull();
-		expect(el?.textContent).toBe("images/missing.png");
 		expect(el?.getAttribute("title")).toBe("images/missing.png");
+		expect(el?.textContent).toContain("Image not found");
+		expect(el?.querySelector("svg.lucide-image-off")).not.toBeNull();
 	});
 
 	it("renders rich fallback with text", () => {

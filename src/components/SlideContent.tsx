@@ -1,4 +1,5 @@
 import type { JSX } from "preact";
+import { ImageOffIcon } from "../Icons";
 import type { SlideContent as SlideContentType } from "../store";
 
 type SlideContentProps = {
@@ -17,8 +18,12 @@ export const SlideContent = ({ content }: SlideContentProps): JSX.Element => {
 			);
 		case "missing-image":
 			return (
-				<div className="sinitsa-slide-text" title={content.path}>
-					{content.path}
+				<div
+					className="sinitsa-slide-missing-image"
+					title={content.path}
+				>
+					<ImageOffIcon />
+					<span>Image not found</span>
 				</div>
 			);
 		case "rich":

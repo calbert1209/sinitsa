@@ -232,7 +232,7 @@ describe(resolveSlide.name, () => {
 		});
 	});
 
-	test("returns text slide with raw path when images/... file is missing", () => {
+	test("returns missing-image slide when images/... file is missing", () => {
 		const { app } = createMockApp();
 		const file = createMockFile("notes/word.md");
 		const entry = createMockEntry(file, {
@@ -243,7 +243,174 @@ describe(resolveSlide.name, () => {
 			resolveSlide(app, entry, "note.image" as BasesPropertyId, "Image"),
 		).toEqual({
 			label: "Image",
-			content: { kind: "text", text: "images/missing.png" },
+			content: { kind: "missing-image", path: "images/missing.png" },
+		});
+	});
+
+	test("resolves any vault path ending with a supported image extension (case-insensitive)", () => {
+		const extensions = ["png", "jpg", "jpeg", "gif", "webp", "svg", "avif", "BMP"];
+		for (const ext of extensions) {
+			const imagePath = `assets/bird.${ext}`;
+			const imageFile = createMockFile(imagePath);
+			const { app } = createMockApp({
+				vaultFiles: { [imagePath]: imageFile },
+			});
+			const entry = createMockEntry(createMockFile("notes/word.md"), {
+				"note.image": imagePath,
+			});
+
+			expect(
+				resolveSlide(app, entry, "note.image" as BasesPropertyId, ""),
+			).toEqual({
+				label: "",
+				content: {
+					kind: "image",
+					src: `app://local/${imagePath}`,
+					alt: "bird",
+				},
+			});
+		}
+	});
+
+	test("returns missing-image slide when vault path with image extension is not found", () => {
+		const { app } = createMockApp();
+		const entry = createMockEntry(createMockFile("notes/word.md"), {
+			"note.image": "assets/missing.webp",
+		});
+
+		expect(
+			resolveSlide(app, entry, "note.image" as BasesPropertyId, "Photo"),
+		).toEqual({
+			label: "Photo",
+			content: { kind: "missing-image", path: "assets/missing.webp" },
+		});
+	});
+
+	test("resolves wikilink and embed image syntax via metadataCache.getFirstLinkpathDest", () => {
+		const imageFile = createMockFile("media/titmouse.png");
+		const { app } = createMockApp();
+		const getFirstLinkpathDest = vi.fn(() => imageFile);
+		app.metadataCache.getFirstLinkpathDest = getFirstLinkpathDest;
+		const noteFile = createMockFile("notes/word.md");
+		const entry = createMockEntry(noteFile, {
+			"note.link": "[[media/titmouse.png]]",
+			"note.embed": "![[titmouse.png|200]]",
+		});
+
+		expect(
+			resolveSlide(app, entry, "note.link" as BasesPropertyId, ""),
+		).toEqual({
+			label: "",
+			content: {
+				kind: "image",
+				src: "app://local/media/titmouse.png",
+				alt: "titmouse",
+			},
+		});
+		expect(getFirstLinkpathDest).toHaveBeenCalledWith(
+			"media/titmouse.png",
+			"notes/word.md",
+		);
+
+		expect(
+			resolveSlide(app, entry, "note.embed" as BasesPropertyId, "Bird"),
+		).toEqual({
+			label: "Bird",
+			content: {
+				kind: "image",
+				src: "app://local/media/titmouse.png",
+				alt: "Bird",
+			},
+		});
+		expect(getFirstLinkpathDest).toHaveBeenCalledWith(
+			"titmouse.png",
+			"notes/word.md",
+		);
+	});
+
+	test("returns missing-image for unresolved image wikilinks and text for non-image wikilinks", () => {
+		const { app } = createMockApp();
+		app.metadataCache.getFirstLinkpathDest = vi.fn(() => null);
+		const entry = createMockEntry(createMockFile("notes/word.md"), {
+			"note.missingImg": "![[absent.jpg|alt]]",
+			"note.noteLink": "[[Other Note]]",
+		});
+
+		expect(
+			resolveSlide(app, entry, "note.missingImg" as BasesPropertyId, "Img"),
+		).toEqual({
+			label: "Img",
+			content: { kind: "missing-image", path: "absent.jpg" },
+		});
+
+		expect(
+			resolveSlide(app, entry, "note.noteLink" as BasesPropertyId, "Ref"),
+		).toEqual({
+			label: "Ref",
+			content: { kind: "text", text: "[[Other Note]]" },
+		});
+	});
+
+	test("resolves http(s) URLs with image extensions and leaves other URLs as text", () => {
+		const { app } = createMockApp();
+		const entry = createMockEntry(createMockFile("notes/word.md"), {
+			"note.httpsImg": "https://example.com/photos/bird.png?w=400",
+			"note.httpImg": "http://example.com/bird.svg",
+			"note.pageUrl": "https://example.com/articles/bird",
+		});
+
+		expect(
+			resolveSlide(app, entry, "note.httpsImg" as BasesPropertyId, ""),
+		).toEqual({
+			label: "",
+			content: {
+				kind: "image",
+				src: "https://example.com/photos/bird.png?w=400",
+				alt: "word",
+			},
+		});
+
+		expect(
+			resolveSlide(app, entry, "note.httpImg" as BasesPropertyId, "Diagram"),
+		).toEqual({
+			label: "Diagram",
+			content: {
+				kind: "image",
+				src: "http://example.com/bird.svg",
+				alt: "Diagram",
+			},
+		});
+
+		expect(
+			resolveSlide(app, entry, "note.pageUrl" as BasesPropertyId, "Link"),
+		).toEqual({
+			label: "Link",
+			content: {
+				kind: "text",
+				text: "https://example.com/articles/bird",
+			},
+		});
+	});
+
+	test("falls back to entry.file.basename when label and file.basename are empty", () => {
+		const imageFile = createMockFile("images/.png");
+		imageFile.basename = "";
+		const { app } = createMockApp({
+			vaultFiles: { "images/.png": imageFile },
+		});
+		const entry = createMockEntry(createMockFile("notes/sinitsa.md"), {
+			"note.image": "images/.png",
+		});
+
+		expect(
+			resolveSlide(app, entry, "note.image" as BasesPropertyId, ""),
+		).toEqual({
+			label: "",
+			content: {
+				kind: "image",
+				src: "app://local/images/.png",
+				alt: "sinitsa",
+			},
 		});
 	});
 });
