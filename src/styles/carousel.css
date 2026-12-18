@@ -1,3 +1,94 @@
+.sinitsa-card-body.is-image {
+	min-height: var(--sinitsa-image-max-height);
+}
+
+.sinitsa-carousel {
+	flex-direction: column;
+	align-items: stretch;
+	gap: 8px;
+}
+
+.sinitsa-slide-meta {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: 8px;
+	font-size: var(--font-ui-smaller, 12px);
+	color: var(--text-muted);
+}
+
+.sinitsa-slide-meta-info {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-width: 0;
+}
+
+.sinitsa-slide-label {
+	font-weight: 600;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.sinitsa-slide-position {
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+.sinitsa-slide-dots {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+}
+
+.sinitsa-slide-dot {
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
+	background-color: var(--background-modifier-border);
+	padding: 0;
+	border: none;
+	cursor: pointer;
+}
+
+.sinitsa-slide-dot.is-active {
+	background-color: var(--interactive-accent);
+}
+
+.sinitsa-open-note-button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	padding: 4px;
+	border: none;
+	background: transparent;
+	color: var(--text-muted);
+	cursor: pointer;
+	border-radius: var(--radius-s, 4px);
+}
+
+.sinitsa-open-note-button:hover {
+	color: var(--text-normal);
+	background-color: var(--background-modifier-hover);
+}
+
+.sinitsa-carousel-stage {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: 20px;
+	width: 100%;
+}
+
+.sinitsa-card-empty {
+	color: var(--text-muted);
+	font-size: var(--font-ui-small, 13px);
+	text-align: center;
+	padding: 12px 0;
+	flex-grow: 1;
+}
+
 .sinitsa-nav-button {
 	cursor: pointer;
 	height: 48px;
