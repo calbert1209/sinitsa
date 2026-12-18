@@ -1,1 +1,55 @@
 /* Partial reading styles */
+
+.sinitsa-reading-chips {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+}
+
+.sinitsa-reading-chip {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 1.6em;
+	min-height: 1.6em;
+	padding: 2px 8px;
+	border-radius: var(--radius-s, 4px);
+	background-color: var(--background-secondary);
+	border: 1px solid var(--background-modifier-border);
+	font-weight: 600;
+}
+
+.sinitsa-reading-chip.is-revealed {
+	background-color: var(--interactive-accent);
+	color: var(--text-on-accent);
+	border-color: var(--interactive-accent);
+}
+
+.sinitsa-reading-empty {
+	color: var(--text-muted);
+	font-weight: 400;
+	font-size: var(--font-ui-small, 0.875em);
+}
+
+.sinitsa-reading-actions {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	flex-shrink: 0;
+}
+
+.sinitsa-reveal-button {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	cursor: pointer;
+	height: 36px;
+	padding: 0 10px;
+}
+
+.sinitsa-reveal-button svg {
+	width: 16px;
+	height: 16px;
+}
