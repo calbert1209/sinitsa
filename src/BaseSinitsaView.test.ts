@@ -69,6 +69,10 @@ class ConcreteSinitsaView extends BaseSinitsaView {
 	exposeGetSampledEntries(count: number): BasesEntry[] {
 		return this.getSampledEntries(count);
 	}
+
+	exposeGetScoreConfig() {
+		return this.getScoreConfig();
+	}
 }
 
 function createView(options?: {
@@ -545,6 +549,37 @@ describe("BaseSinitsaView", () => {
 
 			view.data = createMockQueryResult([]);
 			expect(view.exposeGetSampledEntries(5)).toEqual([]);
+		});
+	});
+
+	describe("configurable scoreProperty, range, and getScoreConfig", () => {
+		it("reads and writes the configured scoreProperty (stripping note. prefix) and clamps to [min, max]", async () => {
+			const file = createMockFile("notes/custom-score.md");
+			const { view, frontmatterByPath } = createView({
+				frontmatter: { "notes/custom-score.md": { mastery: 15 } },
+				config: {
+					scoreProperty: "note.mastery",
+					scoreMin: "-5",
+					scoreMax: "10",
+					smallStep: "2",
+					largeStep: "4",
+					cardSize: "large",
+				},
+			});
+
+			expect(await view.exposeGetScore(file)).toBe(10);
+			expect(await view.exposeChangeScore(file, -20)).toBe(-5);
+			expect(frontmatterByPath.get("notes/custom-score.md")?.mastery).toBe(-5);
+			expect(await view.exposeChangeScore(file, 8)).toBe(3);
+			expect(frontmatterByPath.get("notes/custom-score.md")?.mastery).toBe(3);
+
+			expect(view.exposeGetScoreConfig()).toEqual({
+				min: -5,
+				max: 10,
+				smallStep: 2,
+				largeStep: 4,
+				cardSize: "large",
+			});
 		});
 	});
 });

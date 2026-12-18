@@ -328,4 +328,64 @@ describe("ObfuscatedViewApp", () => {
 		fireEvent.click(secondCardScoreButtons?.[3] as HTMLButtonElement);
 		expect(onChangeScore).toHaveBeenCalledWith(1, file2, 5);
 	});
+
+	it("applies is-compact by default, is-large when cardSize='large', and passes scoreConfig to ScoreControl", () => {
+		const itemsSignal = createItemsSignal<Item>();
+		const metaSignal = createViewMetaSignal();
+		const file1 = createMockFile("notes/custom.md");
+		itemsSignal.value = [
+			{
+				file: file1,
+				score: 0,
+				slides: [textSlide("Custom")],
+			},
+		];
+		metaSignal.value = { total: 1, seed: 1 };
+
+		const onChangeScore = vi.fn(async () => {});
+		const { container, rerender } = render(
+			<RandomViewApp
+				itemsSignal={itemsSignal}
+				metaSignal={metaSignal}
+				onShuffle={vi.fn()}
+				onClickItem={vi.fn()}
+				onChangeScore={onChangeScore}
+			/>,
+		);
+
+		expect(
+			container.querySelector(".sinitsa-card")?.classList.contains("is-compact"),
+		).toBe(true);
+
+		rerender(
+			<RandomViewApp
+				itemsSignal={itemsSignal}
+				metaSignal={metaSignal}
+				onShuffle={vi.fn()}
+				onClickItem={vi.fn()}
+				onChangeScore={onChangeScore}
+				cardSize="large"
+				scoreConfig={{ min: -10, max: 10, smallStep: 2, largeStep: 4 }}
+			/>,
+		);
+
+		const card = container.querySelector(".sinitsa-card");
+		expect(card?.classList.contains("is-large")).toBe(true);
+		expect(card?.classList.contains("is-compact")).toBe(false);
+
+		const buttons = container.querySelectorAll("button.sinitsa-score-button");
+		expect(Array.from(buttons).map((b) => b.textContent)).toEqual([
+			"−4",
+			"−2",
+			"+2",
+			"+4",
+		]);
+		fireEvent.click(buttons[2] as HTMLButtonElement);
+		expect(onChangeScore).toHaveBeenCalledWith(0, file1, 2);
+
+		const fill = container.querySelector(
+			".sinitsa-score-bar-fill",
+		) as HTMLElement;
+		expect(fill.style.width).toBe("50%");
+	});
 });

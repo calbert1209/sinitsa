@@ -39,44 +39,53 @@ export const ScoreControl = ({
 		return () => clearTimeout(timer);
 	}, [item.score]);
 
+	const safeSmallStep =
+		Number.isFinite(smallStep) && smallStep > 0 ? smallStep : 1;
+	const safeLargeStep =
+		Number.isFinite(largeStep) && largeStep > 0 ? largeStep : 5;
 	const range = max - min;
+	const clampedScore =
+		range <= 0 ? min : Math.min(max, Math.max(min, item.score));
 	const ratio =
 		range <= 0 ? 0 : Math.min(1, Math.max(0, (item.score - min) / range));
 	const progressPercent = ratio * 100;
 
 	const decreaseButtons = [
 		{
-			delta: -largeStep,
-			text: `−${largeStep}`,
-			label: `Decrease score by ${largeStep}`,
+			delta: -safeLargeStep,
+			text: `−${safeLargeStep}`,
+			label: `Decrease score by ${safeLargeStep}`,
 		},
 		{
-			delta: -smallStep,
-			text: `−${smallStep}`,
-			label: `Decrease score by ${smallStep}`,
+			delta: -safeSmallStep,
+			text: `−${safeSmallStep}`,
+			label: `Decrease score by ${safeSmallStep}`,
 		},
 	];
 
 	const increaseButtons = [
 		{
-			delta: smallStep,
-			text: `+${smallStep}`,
-			label: `Increase score by ${smallStep}`,
+			delta: safeSmallStep,
+			text: `+${safeSmallStep}`,
+			label: `Increase score by ${safeSmallStep}`,
 		},
 		{
-			delta: largeStep,
-			text: `+${largeStep}`,
-			label: `Increase score by ${largeStep}`,
+			delta: safeLargeStep,
+			text: `+${safeLargeStep}`,
+			label: `Increase score by ${safeLargeStep}`,
 		},
 	];
 
-	const renderButton = (btn: {
-		delta: number;
-		text: string;
-		label: string;
-	}): JSX.Element => (
+	const renderButton = (
+		btn: {
+			delta: number;
+			text: string;
+			label: string;
+		},
+		btnIndex: number,
+	): JSX.Element => (
 		<button
-			key={btn.delta}
+			key={`${btn.text}-${btnIndex}`}
 			type="button"
 			className="sinitsa-score-button"
 			aria-label={btn.label}
@@ -93,10 +102,19 @@ export const ScoreControl = ({
 			<div className="sinitsa-score-display">
 				<div
 					className={`sinitsa-score-value${isPulsing ? " is-pulsing" : ""}`}
+					aria-valuetext={`${item.score} (${min} to ${max})`}
+					title={`Score: ${item.score} (${min} to ${max})`}
 				>
 					{item.score}
 				</div>
-				<div className="sinitsa-score-bar" aria-hidden="true">
+				<div
+					className="sinitsa-score-bar"
+					role="progressbar"
+					aria-valuemin={min}
+					aria-valuemax={max}
+					aria-valuenow={clampedScore}
+					aria-valuetext={`${clampedScore} of ${min} to ${max}`}
+				>
 					<div
 						className="sinitsa-score-bar-fill"
 						style={{ width: `${progressPercent}%` }}

@@ -12,6 +12,7 @@ import { SinitsaEvent } from "./events";
 import { SettingsStore } from "./main";
 import { generateIndices } from "./randomIndices";
 import { BaseItem } from "./store";
+import { getScoreViewOptions, ScoreViewOptions } from "./ViewOption";
 
 export abstract class BaseSinitsaView extends BasesView {
 	readonly settingsStore: SettingsStore;
@@ -51,13 +52,16 @@ export abstract class BaseSinitsaView extends BasesView {
 	};
 
 	protected getScore = async (file: TFile): Promise<number> => {
+		const { scoreProperty, min, max } = getScoreViewOptions(this.config);
 		try {
 			const raw =
-				this.app.metadataCache.getFileCache(file)?.frontmatter?.score;
-			return this.parseScore(raw);
+				this.app.metadataCache.getFileCache(file)?.frontmatter?.[
+					scoreProperty
+				];
+			return Math.min(max, Math.max(min, this.parseScore(raw)));
 		} catch (error: unknown) {
 			console.error(error);
-			return 0;
+			return min;
 		}
 	};
 
@@ -65,12 +69,13 @@ export abstract class BaseSinitsaView extends BasesView {
 		file: TFile,
 		delta: number,
 	): Promise<number | undefined> => {
-		let score = 0;
+		const { scoreProperty, min, max } = getScoreViewOptions(this.config);
+		let score = min;
 		try {
 			await this.app.fileManager.processFrontMatter(file, (fm) => {
-				const nextScore = this.parseScore(fm.score) + delta;
-				score = Math.min(Math.max(0, nextScore), 100);
-				fm.score = score;
+				const nextScore = this.parseScore(fm[scoreProperty]) + delta;
+				score = Math.min(Math.max(min, nextScore), max);
+				fm[scoreProperty] = score;
 			});
 			return score;
 		} catch (error: unknown) {
@@ -80,6 +85,13 @@ export abstract class BaseSinitsaView extends BasesView {
 			new Notice(`Could not update score: ${message}`);
 			return undefined;
 		}
+	};
+
+	protected getScoreConfig = (): Omit<ScoreViewOptions, "scoreProperty"> => {
+		const { min, max, smallStep, largeStep, cardSize } = getScoreViewOptions(
+			this.config,
+		);
+		return { min, max, smallStep, largeStep, cardSize };
 	};
 
 	protected nextUpdateToken = (): number => ++this.updateSeq;

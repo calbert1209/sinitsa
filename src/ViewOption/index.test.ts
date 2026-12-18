@@ -4,14 +4,16 @@ import {
 	countSliderOption,
 	getObfuscatedViewOptionValue,
 	getRandomViewOptionValue,
+	getScoreViewOptions,
 	getSinitsaViewOptions,
 	getStaticViewOptionValue,
 	obfuscatedViewOptions,
+	scoreViewOptions,
 } from "./index";
 import { createMockConfig } from "../../test/factories";
 
 describe("ViewOption definitions", () => {
-	test("baseViewOptions exposes hint1, hint2, and hint3 property options", () => {
+	test("baseViewOptions exposes hint1, hint2, hint3, limit, and scoreViewOptions", () => {
 		expect(baseViewOptions).toEqual([
 			{
 				type: "property",
@@ -29,6 +31,13 @@ describe("ViewOption definitions", () => {
 				displayName: "Hint 3",
 				key: "hint3",
 			},
+			{
+				type: "text",
+				displayName: "Limit (0 = all)",
+				key: "limit",
+				default: "0",
+			},
+			...scoreViewOptions,
 		]);
 	});
 
@@ -39,12 +48,12 @@ describe("ViewOption definitions", () => {
 			key: "count",
 			default: 5,
 			min: 1,
-			max: 20,
+			max: 50,
 			step: 1,
 		});
 	});
 
-	test("obfuscatedViewOptions exposes answer, readings, and index options", () => {
+	test("obfuscatedViewOptions exposes answer, readings, Revealed character, and scoreViewOptions", () => {
 		expect(obfuscatedViewOptions).toEqual([
 			{
 				type: "property",
@@ -59,16 +68,17 @@ describe("ViewOption definitions", () => {
 			},
 			{
 				type: "dropdown",
-				displayName: "Revealed Char Index",
+				displayName: "Revealed character",
 				key: "index",
 				default: "0",
 				options: {
-					"0": "0",
-					"1": "1",
-					"2": "2",
-					"3": "3",
+					"0": "1st",
+					"1": "2nd",
+					"2": "3rd",
+					"3": "4th",
 				},
 			},
+			...scoreViewOptions,
 		]);
 	});
 });
@@ -147,7 +157,7 @@ describe("getSinitsaViewOptions / getRandomViewOptionValue / getStaticViewOption
 		});
 	});
 
-	test("falls back to 5 when count is NaN and clamps out-of-range values to [1, 20]", () => {
+	test("falls back to 5 when count is NaN and clamps out-of-range values to [1, 50]", () => {
 		expect(
 			getSinitsaViewOptions(createMockConfig({ count: "not-a-number" })).count,
 		).toBe(5);
@@ -162,10 +172,25 @@ describe("getSinitsaViewOptions / getRandomViewOptionValue / getStaticViewOption
 		).toBe(1);
 		expect(
 			getSinitsaViewOptions(createMockConfig({ count: 25 })).count,
-		).toBe(20);
+		).toBe(25);
 		expect(
 			getSinitsaViewOptions(createMockConfig({ count: "100" })).count,
-		).toBe(20);
+		).toBe(50);
+	});
+
+	test("getStaticViewOptionValue parses optional positive limit and omits 0/invalid", () => {
+		expect(
+			getStaticViewOptionValue(createMockConfig({ limit: "0" })).limit,
+		).toBeUndefined();
+		expect(
+			getStaticViewOptionValue(createMockConfig({ limit: "-5" })).limit,
+		).toBeUndefined();
+		expect(
+			getStaticViewOptionValue(createMockConfig({ limit: "abc" })).limit,
+		).toBeUndefined();
+		expect(
+			getStaticViewOptionValue(createMockConfig({ limit: "15" })).limit,
+		).toBe(15);
 	});
 });
 
@@ -206,7 +231,7 @@ describe(getObfuscatedViewOptionValue.name, () => {
 		).toBe(0);
 	});
 
-	test("falls back to 5 when count is NaN and clamps out-of-range values to [1, 20]", () => {
+	test("falls back to 5 when count is NaN and clamps out-of-range values to [1, 50]", () => {
 		expect(
 			getObfuscatedViewOptionValue(createMockConfig({ count: "abc" })).count,
 		).toBe(5);
@@ -215,7 +240,7 @@ describe(getObfuscatedViewOptionValue.name, () => {
 		).toBe(1);
 		expect(
 			getObfuscatedViewOptionValue(createMockConfig({ count: 99 })).count,
-		).toBe(20);
+		).toBe(50);
 	});
 
 	test("returns custom answer, readings, index, and base-10 parsed count", () => {
@@ -231,6 +256,80 @@ describe(getObfuscatedViewOptionValue.name, () => {
 			readings: "note.readings",
 			index: 2,
 			count: 9,
+		});
+	});
+});
+
+describe("getScoreViewOptions", () => {
+	test("returns defaults when score options are unset", () => {
+		expect(getScoreViewOptions(createMockConfig())).toEqual({
+			scoreProperty: "score",
+			min: 0,
+			max: 100,
+			smallStep: 1,
+			largeStep: 5,
+			cardSize: "compact",
+		});
+	});
+
+	test("parses custom scoreProperty (stripping note. prefix), negative/custom range, steps, and cardSize", () => {
+		const config = createMockConfig({
+			scoreProperty: "note.mastery",
+			scoreMin: "-10",
+			scoreMax: "20",
+			smallStep: "2",
+			largeStep: "10",
+			cardSize: "large",
+		});
+
+		expect(getScoreViewOptions(config)).toEqual({
+			scoreProperty: "mastery",
+			min: -10,
+			max: 20,
+			smallStep: 2,
+			largeStep: 10,
+			cardSize: "large",
+		});
+	});
+
+	test("falls back safely for empty property, max <= min, non-finite numbers, non-positive steps, and invalid cardSize", () => {
+		expect(
+			getScoreViewOptions(
+				createMockConfig({
+					scoreProperty: "   ",
+					scoreMin: "50",
+					scoreMax: "10",
+					smallStep: "0",
+					largeStep: "-5",
+					cardSize: "huge",
+				}),
+			),
+		).toEqual({
+			scoreProperty: "score",
+			min: 0,
+			max: 100,
+			smallStep: 1,
+			largeStep: 5,
+			cardSize: "compact",
+		});
+
+		expect(
+			getScoreViewOptions(
+				createMockConfig({
+					scoreProperty: "note.",
+					scoreMin: "abc",
+					scoreMax: "xyz",
+					smallStep: "NaN",
+					largeStep: "",
+				}),
+			),
+		).toEqual({
+			scoreProperty: "score",
+			min: 0,
+			max: 100,
+			smallStep: 1,
+			largeStep: 5,
+			cardSize: "compact",
 		});
 	});
 });

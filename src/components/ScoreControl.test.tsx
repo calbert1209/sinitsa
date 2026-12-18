@@ -199,4 +199,58 @@ describe("ScoreControl", () => {
 		});
 		expect(scoreEl()?.classList.contains("is-pulsing")).toBe(false);
 	});
+
+	it("handles negative min/max ranges and exposes ARIA progressbar attributes", () => {
+		const file = createMockFile("notes/negative.md");
+		const onChangeScore = vi.fn<
+			(i: number, f: TFile, d: number) => Promise<void>
+		>(async () => {});
+
+		const { container } = render(
+			<ScoreControl
+				item={{ file, score: 0 }}
+				index={0}
+				onChangeScore={onChangeScore}
+				min={-10}
+				max={10}
+			/>,
+		);
+
+		const bar = container.querySelector(".sinitsa-score-bar");
+		expect(bar?.getAttribute("role")).toBe("progressbar");
+		expect(bar?.getAttribute("aria-valuemin")).toBe("-10");
+		expect(bar?.getAttribute("aria-valuemax")).toBe("10");
+		expect(bar?.getAttribute("aria-valuenow")).toBe("0");
+		expect(bar?.getAttribute("aria-valuetext")).toBe("0 of -10 to 10");
+
+		const fill = container.querySelector(
+			".sinitsa-score-bar-fill",
+		) as HTMLElement;
+		expect(fill.style.width).toBe("50%");
+	});
+
+	it("falls back to default steps when non-positive or non-finite steps are passed", () => {
+		const file = createMockFile("notes/steps.md");
+		const onChangeScore = vi.fn<
+			(i: number, f: TFile, d: number) => Promise<void>
+		>(async () => {});
+
+		const { container } = render(
+			<ScoreControl
+				item={{ file, score: 10 }}
+				index={0}
+				onChangeScore={onChangeScore}
+				smallStep={0}
+				largeStep={-3}
+			/>,
+		);
+
+		const buttons = container.querySelectorAll("button.sinitsa-score-button");
+		expect(Array.from(buttons).map((b) => b.textContent)).toEqual([
+			"−5",
+			"−1",
+			"+1",
+			"+5",
+		]);
+	});
 });

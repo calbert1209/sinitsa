@@ -6,12 +6,29 @@ import { Header } from "./components/Header";
 import { ObfuscatedReading } from "./components/ObfuscatedReading";
 import { ScoreControl } from "./components/ScoreControl";
 import type { BaseItem, Item, ObfuscatedItem, ViewMeta } from "./store";
+import type { CardSize } from "./ViewOption";
+
+export type ScoreConfig = {
+	min: number;
+	max: number;
+	smallStep: number;
+	largeStep: number;
+};
+
+const DEFAULT_SCORE_CONFIG: ScoreConfig = {
+	min: 0,
+	max: 100,
+	smallStep: 1,
+	largeStep: 5,
+};
 
 type BaseAppProps<T extends BaseItem> = {
 	itemsSignal: Signal<T[]>;
 	metaSignal?: Signal<ViewMeta>;
 	onChangeScore: (i: number, file: TFile, d: number) => Promise<void>;
 	onClickItem: (event: MouseEvent, filePath: string) => void;
+	scoreConfig?: ScoreConfig;
+	cardSize?: CardSize;
 };
 
 type SampleAppProps = BaseAppProps<Item> & {
@@ -36,6 +53,8 @@ const SampleViewApp = ({
 	onChangeScore,
 	onClickItem,
 	onShuffle,
+	scoreConfig = DEFAULT_SCORE_CONFIG,
+	cardSize = "compact",
 }: SampleAppProps): JSX.Element => {
 	const items = itemsSignal.value;
 	const shown = items.length;
@@ -51,13 +70,17 @@ const SampleViewApp = ({
 				items.map((item, index) => (
 					<div
 						key={`${seed}:${item.file.path}`}
-						className="sinitsa-card sinitsa-card-fade"
+						className={`sinitsa-card sinitsa-card-fade is-${cardSize}`}
 					>
 						<Carousel item={item} onClickItem={onClickItem} />
 						<ScoreControl
 							item={item}
 							index={index}
 							onChangeScore={onChangeScore}
+							min={scoreConfig.min}
+							max={scoreConfig.max}
+							smallStep={scoreConfig.smallStep}
+							largeStep={scoreConfig.largeStep}
 						/>
 					</div>
 				))
@@ -72,6 +95,8 @@ export const ObfuscatedViewApp = ({
 	onChangeScore,
 	onClickItem,
 	onShuffle,
+	scoreConfig = DEFAULT_SCORE_CONFIG,
+	cardSize = "compact",
 }: ObfuscatedAppProps): JSX.Element => {
 	const items = itemsSignal.value;
 	const shown = items.length;
@@ -87,7 +112,7 @@ export const ObfuscatedViewApp = ({
 				items.map((item, index) => (
 					<div
 						key={`${seed}:${item.file.path}`}
-						className="sinitsa-card sinitsa-card-fade"
+						className={`sinitsa-card sinitsa-card-fade is-${cardSize}`}
 					>
 						<ObfuscatedReading
 							item={item}
@@ -97,6 +122,10 @@ export const ObfuscatedViewApp = ({
 							item={item satisfies BaseItem}
 							index={index}
 							onChangeScore={onChangeScore}
+							min={scoreConfig.min}
+							max={scoreConfig.max}
+							smallStep={scoreConfig.smallStep}
+							largeStep={scoreConfig.largeStep}
 						/>
 					</div>
 				))
