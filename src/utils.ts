@@ -1,4 +1,11 @@
-import { App, BasesEntry, BasesPropertyId, TFile } from "obsidian";
+import {
+	App,
+	BasesEntry,
+	BasesPropertyId,
+	RenderContext,
+	TFile,
+	Value,
+} from "obsidian";
 import type { Slide } from "./store";
 
 export const VAULT_IMAGE_PREFIX = "images/";
@@ -35,10 +42,51 @@ function buildVaultImageSlide(
 	};
 }
 
+function isRichValue(value: unknown, raw: string): value is Value {
+	if (
+		!value ||
+		typeof (value as { renderTo?: unknown }).renderTo !== "function"
+	) {
+		return false;
+	}
+	const ctorName = (value as { constructor?: { name?: string } }).constructor
+		?.name;
+	if (ctorName === "NullValue") {
+		return false;
+	}
+	if (ctorName !== "StringValue") {
+		return true;
+	}
+	return raw.includes("[[") || raw.includes("](") || Array.isArray(value);
+}
+
+function buildNonImageSlide(
+	app: App,
+	value: unknown,
+	raw: string,
+	label: string,
+): Slide {
+	if (isRichValue(value, raw)) {
+		return {
+			label,
+			content: {
+				kind: "rich",
+				text: raw,
+				render: (el: HTMLElement) =>
+					value.renderTo(el, app.renderContext ?? ({} as RenderContext)),
+			},
+		};
+	}
+	return {
+		label,
+		content: { kind: "text", text: raw },
+	};
+}
+
 /**
  * Resolves a property from a BasesEntry into a Slide, resolving vault image paths,
- * image wikilinks/embeds, and external image URLs, and returning undefined if the
- * value is missing or equal to "null".
+ * image wikilinks/embeds, external image URLs, and rich Bases Value objects, and
+ * returning undefined if the value is missing or equal to "null".
  */
 export function resolveSlide(
 	app: App,
@@ -46,7 +94,8 @@ export function resolveSlide(
 	propertyId: BasesPropertyId | undefined,
 	label: string,
 ): Slide | undefined {
-	const raw = propertyId ? entry.getValue(propertyId)?.toString() : undefined;
+	const value = propertyId ? entry.getValue(propertyId) : undefined;
+	const raw = value?.toString();
 	if (!raw || raw === NULL_VALUE_TEXT) {
 		return undefined;
 	}
@@ -66,10 +115,7 @@ export function resolveSlide(
 				) ?? null;
 			return buildVaultImageSlide(app, entry, label, file, linkpath);
 		}
-		return {
-			label,
-			content: { kind: "text", text: raw },
-		};
+		return buildNonImageSlide(app, value, raw, label);
 	}
 
 	if (EXTERNAL_URL_RE.test(raw)) {
@@ -86,12 +132,9 @@ export function resolveSlide(
 				};
 			}
 		} catch {
-			// Invalid URL falls back to text
+			// Invalid URL falls back to non-image slide
 		}
-		return {
-			label,
-			content: { kind: "text", text: raw },
-		};
+		return buildNonImageSlide(app, value, raw, label);
 	}
 
 	if (raw.startsWith(VAULT_IMAGE_PREFIX) || hasImageExtension(raw)) {
@@ -99,10 +142,7 @@ export function resolveSlide(
 		return buildVaultImageSlide(app, entry, label, file, raw);
 	}
 
-	return {
-		label,
-		content: { kind: "text", text: raw },
-	};
+	return buildNonImageSlide(app, value, raw, label);
 }
 
 /**

@@ -690,4 +690,41 @@ describe("RandomSampleView", () => {
 		expect(shuffleBtn.disabled).toBe(true);
 		expect(shuffleBtn.getAttribute("title")).toBe("All items shown");
 	});
+
+	it("renders rich Bases Value slides via value.renderTo(el, app.renderContext)", async () => {
+		const file = createMockFile("notes/rich.md");
+		const renderTo = vi.fn((el: HTMLElement) => {
+			const link = document.createElement("a");
+			link.className = "internal-link";
+			link.textContent = "Linked Note";
+			el.appendChild(link);
+		});
+		const richEntry = {
+			file,
+			getValue: vi.fn(() => ({
+				toString: () => "[[Linked Note]]",
+				renderTo,
+			})),
+		} as unknown as ReturnType<typeof createMockEntry>;
+
+		const { view, container, appCtx } = createView({
+			seed: 1,
+			configValues: { hint1: "note.ref", count: "1" },
+			groups: [[richEntry]],
+		});
+		mountedContainers.push(container);
+		view.onload();
+
+		await view.onDataUpdated();
+
+		expect(getItems(view)[0].slides[0].content.kind).toBe("rich");
+		await vi.waitFor(() => {
+			expect(renderTo).toHaveBeenCalledTimes(1);
+			const el = container.querySelector(".sinitsa-slide-text");
+			expect(renderTo).toHaveBeenCalledWith(el, appCtx.app.renderContext);
+			expect(el?.querySelector("a.internal-link")?.textContent).toBe(
+				"Linked Note",
+			);
+		});
+	});
 });

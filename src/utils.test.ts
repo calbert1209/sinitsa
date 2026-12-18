@@ -413,4 +413,141 @@ describe(resolveSlide.name, () => {
 			},
 		});
 	});
+
+	test("returns rich slide for non-StringValue Value with renderTo and invokes renderTo with app.renderContext", () => {
+		const { app } = createMockApp();
+		const renderTo = vi.fn((el: HTMLElement) => {
+			const span = document.createElement("span");
+			span.textContent = "2026-12-18";
+			el.appendChild(span);
+		});
+		class DateValue {
+			toString() {
+				return "2026-12-18";
+			}
+			renderTo = renderTo;
+		}
+		const dateValue = new DateValue();
+		const entry = {
+			file: createMockFile("notes/word.md"),
+			getValue: vi.fn(() => dateValue),
+		} as unknown as BasesEntry;
+
+		const slide = resolveSlide(
+			app,
+			entry,
+			"note.date" as BasesPropertyId,
+			"Date",
+		);
+
+		expect(slide?.label).toBe("Date");
+		expect(slide?.content.kind).toBe("rich");
+		if (slide?.content.kind === "rich") {
+			expect(slide.content.text).toBe("2026-12-18");
+			const host = document.createElement("div");
+			slide.content.render(host);
+			expect(renderTo).toHaveBeenCalledWith(host, app.renderContext);
+		}
+	});
+
+	test("returns rich slide for StringValue with renderTo when raw contains wikilink or markdown link, and text for plain StringValue", () => {
+		const { app } = createMockApp();
+		class StringValue {
+			constructor(private readonly value: string) {}
+			toString() {
+				return this.value;
+			}
+			renderTo = vi.fn();
+		}
+
+		const plain = new StringValue("titmouse");
+		const wikilink = new StringValue("[[Other Note]]");
+		const markdownLink = new StringValue("[Docs](https://example.com)");
+		const values: Record<string, StringValue> = {
+			"note.plain": plain,
+			"note.wikilink": wikilink,
+			"note.md": markdownLink,
+		};
+		const entry = {
+			file: createMockFile("notes/word.md"),
+			getValue: vi.fn((propId: BasesPropertyId) => values[propId]),
+		} as unknown as BasesEntry;
+
+		expect(
+			resolveSlide(app, entry, "note.plain" as BasesPropertyId, "Plain"),
+		).toEqual({
+			label: "Plain",
+			content: { kind: "text", text: "titmouse" },
+		});
+
+		const wikiSlide = resolveSlide(
+			app,
+			entry,
+			"note.wikilink" as BasesPropertyId,
+			"Wiki",
+		);
+		expect(wikiSlide?.content.kind).toBe("rich");
+		if (wikiSlide?.content.kind === "rich") {
+			const el = document.createElement("div");
+			wikiSlide.content.render(el);
+			expect(wikilink.renderTo).toHaveBeenCalledWith(el, app.renderContext);
+		}
+
+		const mdSlide = resolveSlide(
+			app,
+			entry,
+			"note.md" as BasesPropertyId,
+			"Link",
+		);
+		expect(mdSlide?.content.kind).toBe("rich");
+		if (mdSlide?.content.kind === "rich") {
+			const el = document.createElement("div");
+			mdSlide.content.render(el);
+			expect(markdownLink.renderTo).toHaveBeenCalledWith(
+				el,
+				app.renderContext,
+			);
+		}
+	});
+
+	test("falls back to empty renderContext object when app.renderContext is undefined and keeps images as image/missing-image", () => {
+		const { app } = createMockApp();
+		delete (app as { renderContext?: unknown }).renderContext;
+		const renderTo = vi.fn();
+		const listValue = {
+			toString: () => "a, b",
+			renderTo,
+		};
+		const imageValue = {
+			toString: () => "images/missing.png",
+			renderTo: vi.fn(),
+		};
+		const entry = {
+			file: createMockFile("notes/word.md"),
+			getValue: vi.fn((propId: BasesPropertyId) =>
+				propId === "note.list" ? listValue : imageValue,
+			),
+		} as unknown as BasesEntry;
+
+		const listSlide = resolveSlide(
+			app,
+			entry,
+			"note.list" as BasesPropertyId,
+			"List",
+		);
+		expect(listSlide?.content.kind).toBe("rich");
+		if (listSlide?.content.kind === "rich") {
+			const el = document.createElement("div");
+			listSlide.content.render(el);
+			expect(renderTo).toHaveBeenCalledWith(el, {});
+		}
+
+		expect(
+			resolveSlide(app, entry, "note.img" as BasesPropertyId, "Img"),
+		).toEqual({
+			label: "Img",
+			content: { kind: "missing-image", path: "images/missing.png" },
+		});
+		expect(imageValue.renderTo).not.toHaveBeenCalled();
+	});
 });

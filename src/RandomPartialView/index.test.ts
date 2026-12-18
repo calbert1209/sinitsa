@@ -787,4 +787,43 @@ describe("RandomPartialView", () => {
 			]);
 		});
 	});
+
+	it("continues using resolveHintValue (plain strings) for answer and readings even when Value has renderTo", async () => {
+		const file = createMockFile("notes/partial.md");
+		const answerRenderTo = vi.fn();
+		const readingsRenderTo = vi.fn();
+		const entry = {
+			file,
+			getValue: vi.fn((propId: string) =>
+				propId === "answerProp"
+					? { toString: () => "word", renderTo: answerRenderTo }
+					: { toString: () => "w,o,r,d", renderTo: readingsRenderTo },
+			),
+		} as unknown as BasesEntry;
+
+		const { view } = createView({
+			seed: 1,
+			config: {
+				answer: "answerProp",
+				readings: "readingsProp",
+				index: "1",
+				count: "1",
+			},
+			groups: [[entry]],
+		});
+
+		await view.onDataUpdated();
+
+		expect(getItems(view)).toEqual([
+			{
+				answer: "word",
+				readings: "w,o,r,d",
+				index: 1,
+				score: 0,
+				file,
+			},
+		]);
+		expect(answerRenderTo).not.toHaveBeenCalled();
+		expect(readingsRenderTo).not.toHaveBeenCalled();
+	});
 });

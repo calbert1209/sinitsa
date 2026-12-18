@@ -489,4 +489,40 @@ describe("StaticSampleView", () => {
 			"No items match this base's filters.",
 		);
 	});
+
+	it("renders rich Bases Value slides via value.renderTo(el, app.renderContext)", async () => {
+		const file = createMockFile("notes/rich.md");
+		const renderTo = vi.fn((el: HTMLElement) => {
+			const span = document.createElement("span");
+			span.className = "rich-list";
+			span.textContent = "tag1, tag2";
+			el.appendChild(span);
+		});
+		const richEntry = {
+			file,
+			getValue: vi.fn(() => ({
+				toString: () => "tag1, tag2",
+				renderTo,
+			})),
+		} as unknown as ReturnType<typeof createMockEntry>;
+
+		const { view, container, appCtx } = createView({
+			configValues: { hint1: "note.tags" },
+			groups: [[richEntry]],
+		});
+		mountedContainers.push(container);
+		view.onload();
+
+		await view.onDataUpdated();
+
+		expect(getItems(view)[0].slides[0].content.kind).toBe("rich");
+		await vi.waitFor(() => {
+			expect(renderTo).toHaveBeenCalledTimes(1);
+			const el = container.querySelector(".sinitsa-slide-text");
+			expect(renderTo).toHaveBeenCalledWith(el, appCtx.app.renderContext);
+			expect(el?.querySelector("span.rich-list")?.textContent).toBe(
+				"tag1, tag2",
+			);
+		});
+	});
 });
