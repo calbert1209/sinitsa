@@ -147,5 +147,22 @@ describe("SinitsaPlugin", () => {
 			const partialView = partialReg.factory(controller, partialParentEl);
 			expect(partialView).toBeInstanceOf(RandomPartialView);
 		});
+
+		it("registers the 4 Sinitsa palette commands", async () => {
+			const plugin = createPlugin();
+			vi.spyOn(plugin, "loadData").mockResolvedValueOnce({ seed: 555 });
+			const addCommandSpy = vi.spyOn(plugin, "addCommand");
+
+			await plugin.onload();
+
+			expect(addCommandSpy).toHaveBeenCalledTimes(4);
+			const ids = addCommandSpy.mock.calls.map((call) => call[0].id);
+			expect(ids).toEqual([
+				"shuffle-current-view",
+				"next-hint",
+				"prev-hint",
+				"toggle-answer",
+			]);
+		});
 	});
 });

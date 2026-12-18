@@ -3,6 +3,7 @@ import { RandomSampleView, RandomSampleViewType } from "./RandomSampleView";
 import { baseViewOptions, countSliderOption, obfuscatedViewOptions } from "./ViewOption";
 import { StaticSampleView, StaticSampleViewType } from "./StaticSampleView";
 import { RandomPartialView, RandomPartialViewType } from "./RandomPartialView";
+import { registerSinitsaCommands } from "./commands";
 
 export type SinitsaPluginSettings = {
 	seed: number;
@@ -44,6 +45,7 @@ export default class SinitsaPlugin extends Plugin implements SettingsStore {
 				new RandomPartialView(controller, parentEl, this),
 			options: () => [...obfuscatedViewOptions, countSliderOption],
 		});
+		registerSinitsaCommands(this);
 	}
 
 	async loadSettings() {
