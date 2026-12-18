@@ -16,7 +16,6 @@ import {
 
 type CreateViewOptions = {
 	seed?: number;
-	seeds?: Record<string, number>;
 	config?: Record<string, unknown>;
 	groups?: BasesEntry[][];
 	frontmatter?: Record<string, Record<string, unknown>>;
@@ -34,9 +33,6 @@ function createView(options: CreateViewOptions = {}) {
 	});
 	const controller = createMockController();
 	const settingsStore = createMockSettingsStore(options.seed);
-	if (options.seeds) {
-		settingsStore.settings.seeds = { ...options.seeds };
-	}
 	if (options.saveSettingsImpl) {
 		settingsStore.saveSettings = vi.fn(options.saveSettingsImpl);
 	}
@@ -166,7 +162,7 @@ describe("RandomPartialView", () => {
 			);
 
 			const renderedTexts = Array.from(
-				parentEl.querySelectorAll(".sinitsa-slide-text"),
+				parentEl.querySelectorAll(".sinitsa-reading-chips"),
 			).map((el) => el.textContent);
 			expect(renderedTexts).toEqual(
 				expectedIndices.map((idx) => `r0-${idx}r1-${idx}sr3-${idx}`),
@@ -245,7 +241,7 @@ describe("RandomPartialView", () => {
 				},
 			]);
 			expect(
-				parentEl.querySelector(".sinitsa-slide-text")?.textContent,
+				parentEl.querySelector(".sinitsa-reading-chips")?.textContent,
 			).toBe("d---");
 
 			// Missing readings property on the entry also falls back to "-,-,-,-".
@@ -253,7 +249,7 @@ describe("RandomPartialView", () => {
 			await view.onDataUpdated();
 			expect(getItems(view)[0].readings).toBe("-,-,-,-");
 			expect(
-				parentEl.querySelector(".sinitsa-slide-text")?.textContent,
+				parentEl.querySelector(".sinitsa-reading-chips")?.textContent,
 			).toBe("-e--");
 
 			for (const indexStr of ["0", "1", "2", "3"] as const) {
@@ -489,7 +485,7 @@ describe("RandomPartialView", () => {
 				},
 			]);
 			expect(
-				parentEl.querySelector(".sinitsa-slide-text")?.textContent,
+				parentEl.querySelector(".sinitsa-reading-chips")?.textContent,
 			).toBe("fres");
 			expect(
 				parentEl.querySelector(".sinitsa-score-value")?.textContent,
@@ -552,11 +548,11 @@ describe("RandomPartialView", () => {
 			expect(getItems(instanceB.view)[0].file).toBe(fileB);
 
 			expect(
-				instanceA.parentEl.querySelector(".sinitsa-slide-text")
+				instanceA.parentEl.querySelector(".sinitsa-reading-chips")
 					?.textContent,
 			).toBe("Alph");
 			expect(
-				instanceB.parentEl.querySelector(".sinitsa-slide-text")
+				instanceB.parentEl.querySelector(".sinitsa-reading-chips")
 					?.textContent,
 			).toBe("Beta");
 
@@ -581,7 +577,7 @@ describe("RandomPartialView", () => {
 	});
 
 	describe("onShuffle()", () => {
-		it("updates settings.seeds[random-partial-view] with Date.now(), calls saveSettings(), and refreshes items and DOM", async () => {
+		it('updates config.set("seed", Date.now()) and refreshes items and DOM', async () => {
 			const files = [
 				createMockFile("a.md"),
 				createMockFile("b.md"),
@@ -597,7 +593,6 @@ describe("RandomPartialView", () => {
 
 			const { view, parentEl, settingsStore } = createView({
 				seed: 1977,
-				seeds: { "random-sample-view": 888 },
 				config: {
 					answer: "answerProp",
 					readings: "readingsProp",
@@ -607,19 +602,17 @@ describe("RandomPartialView", () => {
 				groups: [entries],
 			});
 
+			view.onload();
+			await view.onDataUpdated();
+
 			const newSeed = 987654;
 			vi.spyOn(Date, "now").mockReturnValue(newSeed);
 			const onDataUpdatedSpy = vi.spyOn(view, "onDataUpdated");
 
-			view.onload();
 			getShuffleButton(parentEl).click();
 
 			expect(settingsStore.settings.seed).toBe(1977);
-			expect(settingsStore.settings.seeds).toEqual({
-				"random-sample-view": 888,
-				[RandomPartialViewType]: newSeed,
-			});
-			expect(settingsStore.saveSettings).toHaveBeenCalledTimes(1);
+			expect(view.config.set).toHaveBeenCalledWith("seed", newSeed);
 
 			const expectedIndices = generateIndices(newSeed, 2, entries.length);
 			await vi.waitFor(() => {
@@ -630,20 +623,22 @@ describe("RandomPartialView", () => {
 			});
 
 			const renderedTexts = Array.from(
-				parentEl.querySelectorAll(".sinitsa-slide-text"),
+				parentEl.querySelectorAll(".sinitsa-reading-chips"),
 			).map((el) => el.textContent);
 			expect(renderedTexts).toEqual(
 				expectedIndices.map((idx) => `ar2-${idx}r3-${idx}r4-${idx}`),
 			);
 		});
 
-		it("catches rejected saveSettings() errors via console.error while still updating data", async () => {
-			const file = createMockFile("only.md");
-			const entry = createMockEntry(file, {
-				answerProp: "only",
-				readingsProp: "o,n,l,y",
-			});
-			const saveError = new Error("Failed to persist settings");
+		it("catches rejected onDataUpdated() errors via console.error", async () => {
+			const files = [createMockFile("one.md"), createMockFile("two.md")];
+			const entries = files.map((file) =>
+				createMockEntry(file, {
+					answerProp: "only",
+					readingsProp: "o,n,l,y",
+				}),
+			);
+			const updateError = new Error("Failed to refresh");
 
 			const { view, parentEl } = createView({
 				seed: 10,
@@ -652,22 +647,69 @@ describe("RandomPartialView", () => {
 					readings: "readingsProp",
 					count: "1",
 				},
-				groups: [[entry]],
-				saveSettingsImpl: () => Promise.reject(saveError),
+				groups: [entries],
 			});
 
+			view.onload();
+			await view.onDataUpdated();
+
 			vi.spyOn(Date, "now").mockReturnValue(555555);
+			vi.spyOn(view, "onDataUpdated").mockRejectedValueOnce(updateError);
 			const consoleErrorSpy = vi
 				.spyOn(console, "error")
 				.mockImplementation(() => {});
 
-			view.onload();
 			getShuffleButton(parentEl).click();
 
 			await vi.waitFor(() => {
-				expect(consoleErrorSpy).toHaveBeenCalledWith(saveError);
-				expect(getItems(view)).toHaveLength(1);
+				expect(consoleErrorSpy).toHaveBeenCalledWith(updateError);
 			});
+		});
+
+		it("shows sample context, disables Shuffle when shown >= total, and renders empty state when total === 0", async () => {
+			const files = [createMockFile("one.md"), createMockFile("two.md")];
+			const entries = files.map((file) =>
+				createMockEntry(file, {
+					answerProp: "only",
+					readingsProp: "o,n,l,y",
+				}),
+			);
+
+			const { view, parentEl } = createView({
+				seed: 10,
+				config: {
+					answer: "answerProp",
+					readings: "readingsProp",
+					count: "1",
+				},
+				groups: [entries],
+			});
+
+			view.onload();
+			expect(
+				parentEl.querySelector(".sinitsa-empty-state")?.textContent,
+			).toBe("No items match this base's filters.");
+			expect(getShuffleButton(parentEl).disabled).toBe(true);
+
+			await view.onDataUpdated();
+			expect(
+				parentEl.querySelector(".sinitsa-sample-context")?.textContent,
+			).toBe("Showing 1 of 2");
+			expect(getShuffleButton(parentEl).disabled).toBe(false);
+
+			view.config = createMockConfig({
+				answer: "answerProp",
+				readings: "readingsProp",
+				count: "5",
+			});
+			await view.onDataUpdated();
+			expect(
+				parentEl.querySelector(".sinitsa-sample-context")?.textContent,
+			).toBe("Showing 2 of 2");
+			expect(getShuffleButton(parentEl).disabled).toBe(true);
+			expect(getShuffleButton(parentEl).getAttribute("title")).toBe(
+				"All items shown",
+			);
 		});
 	});
 

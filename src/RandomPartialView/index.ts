@@ -1,8 +1,13 @@
+import { batch } from "@preact/signals";
 import { TFile } from "obsidian";
 import { createElement, render } from "preact";
 import { ObfuscatedViewApp } from "../App";
 import { BaseSinitsaView } from "../BaseSinitsaView";
-import { createItemsSignal, ObfuscatedItem } from "../store";
+import {
+	createItemsSignal,
+	createViewMetaSignal,
+	ObfuscatedItem,
+} from "../store";
 import { resolveHintValue } from "../utils";
 import { getObfuscatedViewOptionValue } from "../ViewOption";
 
@@ -11,6 +16,7 @@ export const RandomPartialViewType = "random-partial-view";
 export class RandomPartialView extends BaseSinitsaView {
 	readonly type = RandomPartialViewType;
 	private readonly itemsSignal = createItemsSignal<ObfuscatedItem>();
+	private readonly metaSignal = createViewMetaSignal();
 
 	private onChangeScore = (
 		index: number,
@@ -26,6 +32,7 @@ export class RandomPartialView extends BaseSinitsaView {
 		render(
 			createElement(ObfuscatedViewApp, {
 				itemsSignal: this.itemsSignal,
+				metaSignal: this.metaSignal,
 				onChangeScore: this.onChangeScore,
 				onClickItem: this.onClickItem,
 				onShuffle: this.onShuffle,
@@ -71,6 +78,12 @@ export class RandomPartialView extends BaseSinitsaView {
 			return;
 		}
 
-		this.itemsSignal.value = obfuscatedItems;
+		batch(() => {
+			this.metaSignal.value = {
+				total: this.getAllEntries().length,
+				seed: this.getSeed(),
+			};
+			this.itemsSignal.value = obfuscatedItems;
+		});
 	}
 }

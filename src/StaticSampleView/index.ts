@@ -1,8 +1,14 @@
+import { batch } from "@preact/signals";
 import { TFile } from "obsidian";
 import { createElement, render } from "preact";
 import { StaticViewApp } from "../App";
 import { BaseSinitsaView } from "../BaseSinitsaView";
-import { createItemsSignal, Item, Slide } from "../store";
+import {
+	createItemsSignal,
+	createViewMetaSignal,
+	Item,
+	Slide,
+} from "../store";
 import { resolveSlide } from "../utils";
 import { getStaticViewOptionValue } from "../ViewOption";
 
@@ -11,6 +17,7 @@ export const StaticSampleViewType = "static-sample-view";
 export class StaticSampleView extends BaseSinitsaView {
 	readonly type = StaticSampleViewType;
 	private readonly itemsSignal = createItemsSignal<Item>();
+	private readonly metaSignal = createViewMetaSignal();
 
 	private onChangeScore = (
 		index: number,
@@ -22,6 +29,7 @@ export class StaticSampleView extends BaseSinitsaView {
 		render(
 			createElement(StaticViewApp, {
 				itemsSignal: this.itemsSignal,
+				metaSignal: this.metaSignal,
 				onChangeScore: this.onChangeScore,
 				onClickItem: this.onClickItem,
 			}),
@@ -57,6 +65,12 @@ export class StaticSampleView extends BaseSinitsaView {
 		if (!this.isCurrentUpdate(token)) {
 			return;
 		}
-		this.itemsSignal.value = items;
+		batch(() => {
+			this.metaSignal.value = {
+				total: entries.length,
+				seed: this.getSeed(),
+			};
+			this.itemsSignal.value = items;
+		});
 	}
 }

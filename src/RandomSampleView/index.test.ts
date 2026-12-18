@@ -200,7 +200,10 @@ describe("RandomSampleView", () => {
 				{ label: "note.title", content: { kind: "text", text: "Two" } },
 				{
 					label: "note.image",
-					content: { kind: "text", text: "images/missing.png" },
+					content: {
+						kind: "missing-image",
+						path: "images/missing.png",
+					},
 				},
 				{ label: "note.extra", content: { kind: "text", text: "detail-2" } },
 			],
@@ -269,7 +272,7 @@ describe("RandomSampleView", () => {
 		});
 	});
 
-	it('onShuffle() updates settings.seeds["random-sample-view"] leaving settings.seed intact, calls saveSettings(), and refreshes items', async () => {
+	it('onShuffle() updates config.set("seed", Date.now()) leaving settings.seed intact, and refreshes items', async () => {
 		const files = [
 			createMockFile("a.md"),
 			createMockFile("b.md"),
@@ -304,13 +307,8 @@ describe("RandomSampleView", () => {
 
 		shuffleBtn?.click();
 
-		const settingsWithSeeds = settingsStore.settings as {
-			seed: number;
-			seeds?: Record<string, number>;
-		};
-		expect(settingsWithSeeds.seeds?.[RandomSampleViewType]).toBe(newSeed);
-		expect(settingsWithSeeds.seed).toBe(1977);
-		expect(settingsStore.saveSettings).toHaveBeenCalledTimes(1);
+		expect(view.config.set).toHaveBeenCalledWith("seed", newSeed);
+		expect(settingsStore.settings.seed).toBe(1977);
 
 		const expectedIndices = generateIndices(newSeed, 3, entries.length);
 		await vi.waitFor(() => {
@@ -326,17 +324,13 @@ describe("RandomSampleView", () => {
 		});
 	});
 
-	it("onShuffle() catches and logs rejected saveSettings() without unhandled rejection and still refreshes items", async () => {
-		const files = [
-			createMockFile("a.md"),
-			createMockFile("b.md"),
-			createMockFile("c.md"),
+	it("onShuffle() catches and logs rejected onDataUpdated() without unhandled rejection", async () => {
+		const entries = [
+			createMockEntry(createMockFile("a.md"), { "note.title": "A" }),
+			createMockEntry(createMockFile("b.md"), { "note.title": "B" }),
+			createMockEntry(createMockFile("c.md"), { "note.title": "C" }),
 		];
-		const entries = files.map((file, idx) =>
-			createMockEntry(file, { "note.title": `Note ${idx}` }),
-		);
-
-		const { view, container, settingsStore } = createView({
+		const { view, container } = createView({
 			seed: 1977,
 			configValues: {
 				hint1: "note.title",
@@ -346,10 +340,7 @@ describe("RandomSampleView", () => {
 		});
 		mountedContainers.push(container);
 
-		const saveError = new Error("disk full");
-		settingsStore.saveSettings = vi.fn(async () => {
-			throw saveError;
-		});
+		const updateError = new Error("update failed");
 		const consoleErrorSpy = vi
 			.spyOn(console, "error")
 			.mockImplementation(() => {});
@@ -357,43 +348,6 @@ describe("RandomSampleView", () => {
 		view.onload();
 		await view.onDataUpdated();
 
-		const nextSeed = 77777;
-		vi.spyOn(Date, "now").mockReturnValue(nextSeed);
-
-		const shuffleBtn = Array.from(container.querySelectorAll("button")).find(
-			(btn) => btn.textContent?.includes("Shuffle"),
-		);
-		shuffleBtn?.click();
-
-		await vi.waitFor(() => {
-			expect(consoleErrorSpy).toHaveBeenCalledWith(saveError);
-		});
-
-		const expectedIndices = generateIndices(nextSeed, 2, entries.length);
-		await vi.waitFor(() => {
-			expect(getItems(view).map((item) => item.file)).toEqual(
-				expectedIndices.map((idx) => entries[idx].file),
-			);
-		});
-	});
-
-	it("onShuffle() catches and logs rejected onDataUpdated() without unhandled rejection", async () => {
-		const { view, container } = createView({
-			seed: 1977,
-			configValues: {
-				hint1: "note.title",
-				count: "2",
-			},
-			groups: [],
-		});
-		mountedContainers.push(container);
-
-		const updateError = new Error("update failed");
-		const consoleErrorSpy = vi
-			.spyOn(console, "error")
-			.mockImplementation(() => {});
-
-		view.onload();
 		vi.spyOn(view, "onDataUpdated").mockRejectedValueOnce(updateError);
 		vi.spyOn(Date, "now").mockReturnValue(88888);
 
@@ -699,5 +653,41 @@ describe("RandomSampleView", () => {
 		expect(
 			container.querySelector(".sinitsa-score-value")?.textContent,
 		).toBe("99");
+	});
+
+	it("shows sample context, disables Shuffle when shown >= total, and renders empty state when total === 0", async () => {
+		const entries = [
+			createMockEntry(createMockFile("a.md"), { "note.title": "A" }),
+			createMockEntry(createMockFile("b.md"), { "note.title": "B" }),
+		];
+		const { view, container } = createView({
+			seed: 100,
+			configValues: { hint1: "note.title", count: "1" },
+			groups: [entries],
+		});
+		mountedContainers.push(container);
+		view.onload();
+
+		expect(container.querySelector(".sinitsa-empty-state")?.textContent).toBe(
+			"No items match this base's filters.",
+		);
+		const shuffleBtn = container.querySelector(
+			"button.sinitsa-shuffle-button",
+		) as HTMLButtonElement;
+		expect(shuffleBtn.disabled).toBe(true);
+
+		await view.onDataUpdated();
+		expect(
+			container.querySelector(".sinitsa-sample-context")?.textContent,
+		).toBe("Showing 1 of 2");
+		expect(shuffleBtn.disabled).toBe(false);
+
+		view.config = createMockConfig({ hint1: "note.title", count: "5" });
+		await view.onDataUpdated();
+		expect(
+			container.querySelector(".sinitsa-sample-context")?.textContent,
+		).toBe("Showing 2 of 2");
+		expect(shuffleBtn.disabled).toBe(true);
+		expect(shuffleBtn.getAttribute("title")).toBe("All items shown");
 	});
 });

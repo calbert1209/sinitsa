@@ -1,8 +1,14 @@
+import { batch } from "@preact/signals";
 import { TFile } from "obsidian";
 import { createElement, render } from "preact";
 import { RandomViewApp } from "../App";
 import { BaseSinitsaView } from "../BaseSinitsaView";
-import { createItemsSignal, Item, Slide } from "../store";
+import {
+	createItemsSignal,
+	createViewMetaSignal,
+	Item,
+	Slide,
+} from "../store";
 import { resolveSlide } from "../utils";
 import { getRandomViewOptionValue } from "../ViewOption";
 
@@ -11,6 +17,7 @@ export const RandomSampleViewType = "random-sample-view";
 export class RandomSampleView extends BaseSinitsaView {
 	readonly type = RandomSampleViewType;
 	private readonly itemsSignal = createItemsSignal<Item>();
+	private readonly metaSignal = createViewMetaSignal();
 
 	private onChangeScore = (
 		index: number,
@@ -26,6 +33,7 @@ export class RandomSampleView extends BaseSinitsaView {
 		render(
 			createElement(RandomViewApp, {
 				itemsSignal: this.itemsSignal,
+				metaSignal: this.metaSignal,
 				onChangeScore: this.onChangeScore,
 				onClickItem: this.onClickItem,
 				onShuffle: this.onShuffle,
@@ -64,6 +72,12 @@ export class RandomSampleView extends BaseSinitsaView {
 		if (!this.isCurrentUpdate(token)) {
 			return;
 		}
-		this.itemsSignal.value = items;
+		batch(() => {
+			this.metaSignal.value = {
+				total: this.getAllEntries().length,
+				seed: this.getSeed(),
+			};
+			this.itemsSignal.value = items;
+		});
 	}
 }

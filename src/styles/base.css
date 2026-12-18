@@ -9,3 +9,9 @@
 	margin-bottom: 60px;
 	background-color: var(--background-primary-alt);
 }
+
+.sinitsa-empty-state {
+	padding: 32px 20px;
+	text-align: center;
+	color: var(--text-muted);
+}

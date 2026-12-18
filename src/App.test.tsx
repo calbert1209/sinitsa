@@ -1,7 +1,13 @@
 import { fireEvent, render, waitFor } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
 import { ObfuscatedViewApp, RandomViewApp, StaticViewApp } from "./App";
-import { createItemsSignal, Item, ObfuscatedItem, Slide } from "./store";
+import {
+	createItemsSignal,
+	createViewMetaSignal,
+	Item,
+	ObfuscatedItem,
+	Slide,
+} from "./store";
 import { createMockFile } from "../test/factories";
 
 const textSlide = (text: string, label = "Hint"): Slide => ({
@@ -10,8 +16,9 @@ const textSlide = (text: string, label = "Hint"): Slide => ({
 });
 
 describe("RandomViewApp", () => {
-	it("renders Header with Shuffle button, cards from itemsSignal, reacts to updates, and wires callbacks", async () => {
+	it("renders Header with sample context and Shuffle button, cards from itemsSignal, reacts to updates, and wires callbacks", async () => {
 		const randomItemsSignal = createItemsSignal<Item>();
+		const metaSignal = createViewMetaSignal();
 		const file1 = createMockFile("notes/one.md");
 		const file2 = createMockFile("notes/two.md");
 		randomItemsSignal.value = [
@@ -21,6 +28,7 @@ describe("RandomViewApp", () => {
 				slides: [textSlide("Hint One")],
 			},
 		];
+		metaSignal.value = { total: 5, seed: 100 };
 
 		const onShuffle = vi.fn();
 		const onClickItem = vi.fn();
@@ -29,6 +37,7 @@ describe("RandomViewApp", () => {
 		const { container, getByText } = render(
 			<RandomViewApp
 				itemsSignal={randomItemsSignal}
+				metaSignal={metaSignal}
 				onShuffle={onShuffle}
 				onClickItem={onClickItem}
 				onChangeScore={onChangeScore}
@@ -36,14 +45,21 @@ describe("RandomViewApp", () => {
 		);
 
 		expect(container.querySelector(".sinitsa-header")).not.toBeNull();
+		expect(
+			container.querySelector(".sinitsa-sample-context")?.textContent,
+		).toBe("Showing 1 of 5");
 		const shuffleButton = getByText("Shuffle").closest(
 			"button",
 		) as HTMLButtonElement;
 		expect(shuffleButton).not.toBeNull();
+		expect(shuffleButton.disabled).toBe(false);
 		fireEvent.click(shuffleButton);
 		expect(onShuffle).toHaveBeenCalledTimes(1);
 
 		expect(container.querySelectorAll(".sinitsa-card")).toHaveLength(1);
+		expect(
+			container.querySelector(".sinitsa-card")?.classList.contains("sinitsa-card-fade"),
+		).toBe(true);
 		expect(
 			container.querySelector(".sinitsa-slide-text")?.textContent,
 		).toBe("Hint One");
@@ -72,9 +88,9 @@ describe("RandomViewApp", () => {
 		const cards = container.querySelectorAll(".sinitsa-card");
 		const secondCard = cards[1] as HTMLElement;
 
-		// Wires onClickItem
+		// Wires onClickItem via open-note button
 		fireEvent.click(
-			secondCard.querySelector(".sinitsa-slide") as HTMLElement,
+			secondCard.querySelector(".sinitsa-open-note-button") as HTMLElement,
 		);
 		expect(onClickItem).toHaveBeenCalledTimes(1);
 		expect(onClickItem.mock.calls[0]?.[1]).toBe("notes/two.md");
@@ -87,11 +103,80 @@ describe("RandomViewApp", () => {
 		fireEvent.click(scoreButtons[2] as HTMLButtonElement);
 		expect(onChangeScore).toHaveBeenCalledWith(1, file2, 1);
 	});
+
+	it("renders empty state when total is 0", () => {
+		const itemsSignal = createItemsSignal<Item>();
+		const metaSignal = createViewMetaSignal();
+
+		const { container } = render(
+			<RandomViewApp
+				itemsSignal={itemsSignal}
+				metaSignal={metaSignal}
+				onShuffle={vi.fn()}
+				onClickItem={vi.fn()}
+				onChangeScore={vi.fn(async () => {})}
+			/>,
+		);
+
+		expect(container.querySelectorAll(".sinitsa-card")).toHaveLength(0);
+		expect(container.querySelector(".sinitsa-empty-state")?.textContent).toBe(
+			"No items match this base's filters.",
+		);
+		const shuffleButton = container.querySelector(
+			"button.sinitsa-shuffle-button",
+		) as HTMLButtonElement;
+		expect(shuffleButton.disabled).toBe(true);
+		expect(shuffleButton.getAttribute("title")).toBe("No items to shuffle");
+	});
+
+	it("resets card slide state when seed changes in metaSignal", async () => {
+		const itemsSignal = createItemsSignal<Item>();
+		const metaSignal = createViewMetaSignal();
+		const file1 = createMockFile("notes/one.md");
+		itemsSignal.value = [
+			{
+				file: file1,
+				score: 40,
+				slides: [textSlide("Slide A"), textSlide("Slide B")],
+			},
+		];
+		metaSignal.value = { total: 3, seed: 100 };
+
+		const { container } = render(
+			<RandomViewApp
+				itemsSignal={itemsSignal}
+				metaSignal={metaSignal}
+				onShuffle={vi.fn()}
+				onClickItem={vi.fn()}
+				onChangeScore={vi.fn(async () => {})}
+			/>,
+		);
+
+		expect(
+			container.querySelector(".sinitsa-slide-text")?.textContent,
+		).toBe("Slide A");
+
+		const navButtons = container.querySelectorAll(".sinitsa-nav-button");
+		fireEvent.click(navButtons[1] as HTMLButtonElement);
+		expect(
+			container.querySelector(".sinitsa-slide-text")?.textContent,
+		).toBe("Slide B");
+
+		// Simulate shuffle changing seed with the same file still in the sample
+		metaSignal.value = { total: 3, seed: 200 };
+
+		await waitFor(() => {
+			expect(
+				container.querySelector(".sinitsa-slide-text")?.textContent,
+			).toBe("Slide A");
+		});
+	});
 });
 
 describe("StaticViewApp", () => {
-	it("renders Header without Shuffle button and cards from itemsSignal", () => {
+	it("hides Header and renders cards from itemsSignal", () => {
 		const staticItemsSignal = createItemsSignal<Item>();
+		const metaSignal = createViewMetaSignal();
 		const file1 = createMockFile("static/a.md");
 		const file2 = createMockFile("static/b.md");
 		staticItemsSignal.value = [
@@ -106,6 +191,7 @@ describe("StaticViewApp", () => {
 				slides: [textSlide("Static B")],
 			},
 		];
+		metaSignal.value = { total: 2, seed: 0 };
 
 		const onClickItem = vi.fn();
 		const onChangeScore = vi.fn(async () => {});
@@ -113,15 +199,14 @@ describe("StaticViewApp", () => {
 		const { container, queryByText } = render(
 			<StaticViewApp
 				itemsSignal={staticItemsSignal}
+				metaSignal={metaSignal}
 				onClickItem={onClickItem}
 				onChangeScore={onChangeScore}
 			/>,
 		);
 
-		const header = container.querySelector(".sinitsa-header");
-		expect(header).not.toBeNull();
+		expect(container.querySelector(".sinitsa-header")).toBeNull();
 		expect(queryByText("Shuffle")).toBeNull();
-		expect(header?.querySelector("button")).toBeNull();
 
 		const cards = container.querySelectorAll(".sinitsa-card");
 		expect(cards).toHaveLength(2);
@@ -133,7 +218,7 @@ describe("StaticViewApp", () => {
 		).toBe("Static B");
 
 		fireEvent.click(
-			cards[0]?.querySelector(".sinitsa-slide") as HTMLElement,
+			cards[0]?.querySelector(".sinitsa-open-note-button") as HTMLElement,
 		);
 		expect(onClickItem).toHaveBeenCalledTimes(1);
 		expect(onClickItem.mock.calls[0]?.[1]).toBe("static/a.md");
@@ -144,11 +229,31 @@ describe("StaticViewApp", () => {
 		fireEvent.click(firstCardScoreButtons?.[0] as HTMLButtonElement);
 		expect(onChangeScore).toHaveBeenCalledWith(0, file1, -5);
 	});
+
+	it("renders empty state when total is 0", () => {
+		const staticItemsSignal = createItemsSignal<Item>();
+		const metaSignal = createViewMetaSignal();
+
+		const { container } = render(
+			<StaticViewApp
+				itemsSignal={staticItemsSignal}
+				metaSignal={metaSignal}
+				onClickItem={vi.fn()}
+				onChangeScore={vi.fn(async () => {})}
+			/>,
+		);
+
+		expect(container.querySelector(".sinitsa-header")).toBeNull();
+		expect(container.querySelector(".sinitsa-empty-state")?.textContent).toBe(
+			"No items match this base's filters.",
+		);
+	});
 });
 
 describe("ObfuscatedViewApp", () => {
 	it("renders Header with Shuffle button and ObfuscatedReading + ScoreControl cards from itemsSignal", () => {
 		const obfuscatedItemsSignal = createItemsSignal<ObfuscatedItem>();
+		const metaSignal = createViewMetaSignal();
 		const file1 = createMockFile("partial/one.md");
 		const file2 = createMockFile("partial/two.md");
 		obfuscatedItemsSignal.value = [
@@ -167,6 +272,7 @@ describe("ObfuscatedViewApp", () => {
 				index: 0,
 			},
 		];
+		metaSignal.value = { total: 4, seed: 42 };
 
 		const onShuffle = vi.fn();
 		const onClickItem = vi.fn();
@@ -175,16 +281,21 @@ describe("ObfuscatedViewApp", () => {
 		const { container, getByText } = render(
 			<ObfuscatedViewApp
 				itemsSignal={obfuscatedItemsSignal}
+				metaSignal={metaSignal}
 				onShuffle={onShuffle}
 				onClickItem={onClickItem}
 				onChangeScore={onChangeScore}
 			/>,
 		);
 
+		expect(
+			container.querySelector(".sinitsa-sample-context")?.textContent,
+		).toBe("Showing 2 of 4");
 		const shuffleButton = getByText("Shuffle").closest(
 			"button",
 		) as HTMLButtonElement;
 		expect(shuffleButton).not.toBeNull();
+		expect(shuffleButton.disabled).toBe(false);
 		fireEvent.click(shuffleButton);
 		expect(onShuffle).toHaveBeenCalledTimes(1);
 
@@ -192,21 +303,21 @@ describe("ObfuscatedViewApp", () => {
 		expect(cards).toHaveLength(2);
 
 		expect(
-			cards[0]?.querySelector(".sinitsa-slide-text")?.textContent,
+			cards[0]?.querySelector(".sinitsa-reading-chips")?.textContent,
 		).toBe("aYc");
 		expect(
 			cards[0]?.querySelector(".sinitsa-score-value")?.textContent,
 		).toBe("55");
 
 		expect(
-			cards[1]?.querySelector(".sinitsa-slide-text")?.textContent,
+			cards[1]?.querySelector(".sinitsa-reading-chips")?.textContent,
 		).toBe("Mq");
 		expect(
 			cards[1]?.querySelector(".sinitsa-score-value")?.textContent,
 		).toBe("80");
 
 		fireEvent.click(
-			cards[1]?.querySelector(".sinitsa-slide") as HTMLElement,
+			cards[1]?.querySelector('[aria-label="Open note"]') as HTMLElement,
 		);
 		expect(onClickItem).toHaveBeenCalledTimes(1);
 		expect(onClickItem.mock.calls[0]?.[1]).toBe("partial/two.md");

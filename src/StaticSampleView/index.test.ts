@@ -86,9 +86,7 @@ describe("StaticSampleView", () => {
 
 		const listGroup = container.querySelector(".sinitsa-list");
 		expect(listGroup).not.toBeNull();
-		expect(
-			container.querySelector(".sinitsa-header"),
-		).not.toBeNull();
+		expect(container.querySelector(".sinitsa-header")).toBeNull();
 		// StaticViewApp renders Header without onShuffle, so no Shuffle button
 		const buttons = Array.from(container.querySelectorAll("button"));
 		expect(
@@ -163,7 +161,10 @@ describe("StaticSampleView", () => {
 					{ label: "note.title", content: { kind: "text", text: "Second" } },
 					{
 						label: "note.image",
-						content: { kind: "text", text: "images/missing.png" },
+						content: {
+							kind: "missing-image",
+							path: "images/missing.png",
+						},
 					},
 					{ label: "note.extra", content: { kind: "text", text: "extra-2" } },
 				],
@@ -474,5 +475,18 @@ describe("StaticSampleView", () => {
 		expect(
 			container.querySelector(".sinitsa-score-value")?.textContent,
 		).toBe("88");
+	});
+
+	it("renders empty state and keeps header hidden when groupedData is empty", async () => {
+		const { view, container } = createView({ groups: [] });
+		mountedContainers.push(container);
+		view.onload();
+
+		await view.onDataUpdated();
+
+		expect(container.querySelector(".sinitsa-header")).toBeNull();
+		expect(container.querySelector(".sinitsa-empty-state")?.textContent).toBe(
+			"No items match this base's filters.",
+		);
 	});
 });

@@ -5,10 +5,11 @@ import { Carousel } from "./components/Carousel";
 import { Header } from "./components/Header";
 import { ObfuscatedReading } from "./components/ObfuscatedReading";
 import { ScoreControl } from "./components/ScoreControl";
-import type { BaseItem, Item, ObfuscatedItem } from "./store";
+import type { BaseItem, Item, ObfuscatedItem, ViewMeta } from "./store";
 
 type BaseAppProps<T extends BaseItem> = {
 	itemsSignal: Signal<T[]>;
+	metaSignal?: Signal<ViewMeta>;
 	onChangeScore: (i: number, file: TFile, d: number) => Promise<void>;
 	onClickItem: (event: MouseEvent, filePath: string) => void;
 };
@@ -27,48 +28,79 @@ type ObfuscatedAppProps = BaseAppProps<ObfuscatedItem> & {
 	onShuffle: () => void;
 };
 
+const EMPTY_STATE_MESSAGE = "No items match this base's filters.";
+
 const SampleViewApp = ({
 	itemsSignal,
+	metaSignal,
 	onChangeScore,
 	onClickItem,
 	onShuffle,
 }: SampleAppProps): JSX.Element => {
+	const items = itemsSignal.value;
+	const shown = items.length;
+	const total = metaSignal ? metaSignal.value.total : shown;
+	const seed = metaSignal ? metaSignal.value.seed : 0;
+
 	return (
 		<div className="sinitsa-list">
-			<Header onShuffle={onShuffle} />
-			{itemsSignal.value.map((item, index) => (
-				<div key={item.file.path} className="sinitsa-card">
-					<Carousel item={item} onClickItem={onClickItem} />
-					<ScoreControl
-						item={item}
-						index={index}
-						onChangeScore={onChangeScore}
-					/>
-				</div>
-			))}
+			<Header onShuffle={onShuffle} shown={shown} total={total} />
+			{total === 0 || items.length === 0 ? (
+				<div className="sinitsa-empty-state">{EMPTY_STATE_MESSAGE}</div>
+			) : (
+				items.map((item, index) => (
+					<div
+						key={`${seed}:${item.file.path}`}
+						className="sinitsa-card sinitsa-card-fade"
+					>
+						<Carousel item={item} onClickItem={onClickItem} />
+						<ScoreControl
+							item={item}
+							index={index}
+							onChangeScore={onChangeScore}
+						/>
+					</div>
+				))
+			)}
 		</div>
 	);
 };
 
 export const ObfuscatedViewApp = ({
 	itemsSignal,
+	metaSignal,
 	onChangeScore,
 	onClickItem,
 	onShuffle,
 }: ObfuscatedAppProps): JSX.Element => {
+	const items = itemsSignal.value;
+	const shown = items.length;
+	const total = metaSignal ? metaSignal.value.total : shown;
+	const seed = metaSignal ? metaSignal.value.seed : 0;
+
 	return (
 		<div className="sinitsa-list">
-			<Header onShuffle={onShuffle} />
-			{itemsSignal.value.map((item, index) => (
-				<div key={item.file.path} className="sinitsa-card">
-					<ObfuscatedReading item={item} onClickItem={onClickItem} />
-					<ScoreControl
-						item={item satisfies BaseItem}
-						index={index}
-						onChangeScore={onChangeScore}
-					/>
-				</div>
-			))}
+			<Header onShuffle={onShuffle} shown={shown} total={total} />
+			{total === 0 || items.length === 0 ? (
+				<div className="sinitsa-empty-state">{EMPTY_STATE_MESSAGE}</div>
+			) : (
+				items.map((item, index) => (
+					<div
+						key={`${seed}:${item.file.path}`}
+						className="sinitsa-card sinitsa-card-fade"
+					>
+						<ObfuscatedReading
+							item={item}
+							onClickItem={onClickItem}
+						/>
+						<ScoreControl
+							item={item satisfies BaseItem}
+							index={index}
+							onChangeScore={onChangeScore}
+						/>
+					</div>
+				))
+			)}
 		</div>
 	);
 };

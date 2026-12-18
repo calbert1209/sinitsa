@@ -1,6 +1,16 @@
 .sinitsa-header {
+	position: sticky;
+	top: 0;
+	z-index: 10;
+	background-color: var(--background-primary-alt);
 	display: flex;
-	justify-content: flex-end;
+	justify-content: space-between;
 	align-items: center;
-	padding: 20px;
+	gap: 12px;
+	padding: 12px 20px;
+}
+
+.sinitsa-sample-context {
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
 }

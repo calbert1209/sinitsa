@@ -1,5 +1,11 @@
 import { effect } from "@preact/signals";
-import { createItemsSignal, Item, ObfuscatedItem } from "./store";
+import {
+	createItemsSignal,
+	createViewMetaSignal,
+	createViewStateSignal,
+	Item,
+	ObfuscatedItem,
+} from "./store";
 import { createMockFile } from "../test/factories";
 
 describe("createItemsSignal", () => {
@@ -113,5 +119,60 @@ describe("createItemsSignal", () => {
 		expect(signalB.value).toEqual(itemsB);
 		expect(snapshotsA).toEqual([[], itemsA]);
 		expect(snapshotsB).toEqual([[], itemsB]);
+	});
+});
+
+describe("createViewMetaSignal", () => {
+	test("starts with total 0 and seed 0 and updates independently", () => {
+		const metaA = createViewMetaSignal();
+		const metaB = createViewMetaSignal();
+
+		expect(metaA.value).toEqual({ total: 0, seed: 0 });
+		expect(metaB.value).toEqual({ total: 0, seed: 0 });
+
+		metaA.value = { total: 12, seed: 1977 };
+
+		expect(metaA.value).toEqual({ total: 12, seed: 1977 });
+		expect(metaB.value).toEqual({ total: 0, seed: 0 });
+	});
+});
+
+describe("createViewStateSignal", () => {
+	test("starts with empty items, total 0, and seed 0", () => {
+		const stateSignal = createViewStateSignal<Item>();
+
+		expect(stateSignal.value).toEqual({ items: [], total: 0, seed: 0 });
+	});
+
+	test("updates items, total, and seed and notifies subscribers", () => {
+		const stateSignal = createViewStateSignal<Item>();
+		const snapshots: Array<{ items: Item[]; total: number; seed: number }> =
+			[];
+		const dispose = effect(() => {
+			snapshots.push(stateSignal.value);
+		});
+
+		const nextState = {
+			items: [
+				{
+					slides: [
+						{ label: "Hint 1", content: { kind: "text" as const, text: "空" } },
+					],
+					score: 30,
+					file: createMockFile("notes/sora.md"),
+				},
+			],
+			total: 5,
+			seed: 4242,
+		};
+
+		stateSignal.value = nextState;
+		dispose();
+
+		expect(snapshots).toEqual([
+			{ items: [], total: 0, seed: 0 },
+			nextState,
+		]);
+		expect(stateSignal.value).toEqual(nextState);
 	});
 });
