@@ -7,6 +7,7 @@ import {
 	getScoreViewOptions,
 	getSinitsaViewOptions,
 	getStaticViewOptionValue,
+	isPreferLowScores,
 	obfuscatedViewOptions,
 	scoreViewOptions,
 } from "./index";
@@ -261,6 +262,23 @@ describe(getObfuscatedViewOptionValue.name, () => {
 });
 
 describe("getScoreViewOptions", () => {
+	test("scoreViewOptions includes preferLowScores toggle defaulting to false", () => {
+		const option = scoreViewOptions.find(
+			(o) => "key" in o && o.key === "preferLowScores",
+		);
+		expect(option).toEqual({
+			type: "toggle",
+			displayName: "Prefer low scores",
+			key: "preferLowScores",
+			default: false,
+		});
+		expect(isPreferLowScores(undefined)).toBe(false);
+		expect(isPreferLowScores(createMockConfig())).toBe(false);
+		expect(
+			isPreferLowScores(createMockConfig({ preferLowScores: true })),
+		).toBe(true);
+	});
+
 	test("returns defaults when score options are unset", () => {
 		expect(getScoreViewOptions(createMockConfig())).toEqual({
 			scoreProperty: "score",

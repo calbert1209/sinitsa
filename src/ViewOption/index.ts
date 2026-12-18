@@ -8,7 +8,8 @@ type ScoreViewOptionKey =
 	| "scoreMax"
 	| "smallStep"
 	| "largeStep"
-	| "cardSize";
+	| "cardSize"
+	| "preferLowScores";
 
 export type CardSize = "compact" | "large";
 
@@ -47,6 +48,7 @@ const scoreViewOption: Record<ScoreViewOptionKey, ScoreViewOptionKey> = {
 	smallStep: "smallStep",
 	largeStep: "largeStep",
 	cardSize: "cardSize",
+	preferLowScores: "preferLowScores",
 };
 
 type ObfuscatedViewOptionKey = "readings" | "answer" | "index" | "count";
@@ -108,6 +110,12 @@ export const scoreViewOptions: ViewOption[] = [
 			compact: "Compact",
 			large: "Large",
 		},
+	},
+	{
+		type: "toggle",
+		displayName: "Prefer low scores",
+		key: scoreViewOption.preferLowScores,
+		default: false,
 	},
 ];
 
@@ -250,6 +258,10 @@ function parseScoreProperty(raw: unknown): string {
 function parseCardSize(raw: unknown): CardSize {
 	return raw === "large" ? "large" : "compact";
 }
+
+export const isPreferLowScores = (
+	config: BasesViewConfig | undefined,
+): boolean => Boolean(config?.get(scoreViewOption.preferLowScores));
 
 export const getScoreViewOptions = (
 	config: BasesViewConfig | undefined,

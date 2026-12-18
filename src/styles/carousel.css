@@ -5,22 +5,22 @@
 .sinitsa-carousel {
 	flex-direction: column;
 	align-items: stretch;
-	gap: 8px;
+	gap: var(--size-4-2);
 }
 
 .sinitsa-slide-meta {
 	display: flex;
 	justify-content: space-between;
 	align-items: center;
-	gap: 8px;
-	font-size: var(--font-ui-smaller, 12px);
+	gap: var(--size-4-2);
+	font-size: var(--font-ui-smaller);
 	color: var(--text-muted);
 }
 
 .sinitsa-slide-meta-info {
 	display: flex;
 	align-items: center;
-	gap: 8px;
+	gap: var(--size-4-2);
 	min-width: 0;
 }
 
@@ -39,12 +39,12 @@
 .sinitsa-slide-dots {
 	display: flex;
 	align-items: center;
-	gap: 4px;
+	gap: var(--size-4-1);
 }
 
 .sinitsa-slide-dot {
-	width: 6px;
-	height: 6px;
+	width: var(--size-2-3, 6px);
+	height: var(--size-2-3, 6px);
 	border-radius: 50%;
 	background-color: var(--background-modifier-border);
 	padding: 0;
@@ -60,12 +60,12 @@
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	padding: 4px;
+	padding: var(--size-4-1);
 	border: none;
 	background: transparent;
 	color: var(--text-muted);
 	cursor: pointer;
-	border-radius: var(--radius-s, 4px);
+	border-radius: var(--radius-s);
 }
 
 .sinitsa-open-note-button:hover {
@@ -77,19 +77,19 @@
 	display: flex;
 	justify-content: space-between;
 	align-items: center;
-	gap: 20px;
+	gap: var(--size-4-5);
 	width: 100%;
 }
 
 .sinitsa-card-empty {
 	color: var(--text-muted);
-	font-size: var(--font-ui-small, 13px);
+	font-size: var(--font-ui-small);
 	text-align: center;
-	padding: 12px 0;
+	padding: var(--size-4-3) 0;
 	flex-grow: 1;
 }
 
 .sinitsa-nav-button {
 	cursor: pointer;
-	height: 48px;
+	height: var(--size-4-12);
 }

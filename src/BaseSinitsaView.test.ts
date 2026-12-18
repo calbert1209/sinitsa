@@ -4,7 +4,7 @@ import { h, render } from "preact";
 import { BaseSinitsaView } from "./BaseSinitsaView";
 import { SinitsaEvent } from "./events";
 import type { SettingsStore } from "./main";
-import { generateIndices } from "./randomIndices";
+import { generateIndices, generateWeightedIndices } from "./randomIndices";
 import { BaseItem, createItemsSignal } from "./store";
 import {
 	createMockApp,
@@ -549,6 +549,50 @@ describe("BaseSinitsaView", () => {
 
 			view.data = createMockQueryResult([]);
 			expect(view.exposeGetSampledEntries(5)).toEqual([]);
+		});
+
+		it("getSampledEntries() uses weighted sampling when preferLowScores is true and uniform sampling when false", () => {
+			const fileLow = createMockFile("notes/low.md");
+			const fileMid = createMockFile("notes/mid.md");
+			const fileHigh = createMockFile("notes/high.md");
+			const entryLow = createMockEntry(fileLow);
+			const entryMid = createMockEntry(fileMid);
+			const entryHigh = createMockEntry(fileHigh);
+			const all = [entryLow, entryMid, entryHigh];
+			const frontmatter = {
+				"notes/low.md": { mastery: 0 },
+				"notes/mid.md": { mastery: 50 },
+				"notes/high.md": { mastery: 100 },
+			};
+
+			const { view: weightedView } = createView({
+				frontmatter,
+				config: {
+					seed: 31415,
+					scoreProperty: "note.mastery",
+					scoreMax: "100",
+					preferLowScores: true,
+				},
+			});
+			weightedView.data = createMockQueryResult([[entryLow, entryMid, entryHigh]]);
+			// weights: max(1, 100 - 0 + 1) = 101, max(1, 100 - 50 + 1) = 51, max(1, 100 - 100 + 1) = 1
+			const expectedWeighted = generateWeightedIndices(31415, 2, [101, 51, 1]).map(
+				(idx) => all[idx],
+			);
+			expect(weightedView.exposeGetSampledEntries(2)).toEqual(expectedWeighted);
+
+			const { view: uniformView } = createView({
+				frontmatter,
+				config: {
+					seed: 31415,
+					scoreProperty: "note.mastery",
+					scoreMax: "100",
+					preferLowScores: false,
+				},
+			});
+			uniformView.data = createMockQueryResult([[entryLow, entryMid, entryHigh]]);
+			const expectedUniform = generateIndices(31415, 2, 3).map((idx) => all[idx]);
+			expect(uniformView.exposeGetSampledEntries(2)).toEqual(expectedUniform);
 		});
 	});
 

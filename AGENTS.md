@@ -65,20 +65,21 @@ Set `ADB_DEST_DIR` in `.env` (see `example.env`), then run:
 - **Actual file structure**:
   ```
   src/
-    main.ts                   # Plugin entry point (registers Random Sample, Static Sample, and Partial Reading views)
-    BaseSinitsaView.ts        # Abstract base class extending BasesView (metadataCache score read, frontmatter write 0–100, entry helpers, onunload, shuffle/concurrency guards)
+    main.ts                   # Plugin entry point (registers Random Sample, Static Sample, Partial Reading views, and commands)
+    BaseSinitsaView.ts        # Abstract base class extending BasesView (metadataCache score read, frontmatter write, entry helpers, weighted/uniform sampling, onunload, shuffle/concurrency guards)
+    commands.ts               # Registers Obsidian palette commands (shuffle, next/prev hint, reveal answer) via SinitsaEvent
     events.ts                 # Shared DOM custom event names (SinitsaEvent) for decoupled commands and components
-    store.ts                  # Per-view-instance Preact signal factory (createItemsSignal) and slide/item types
+    store.ts                  # Per-view-instance Preact signal factory (createItemsSignal, createViewMetaSignal) and slide/item types
     utils.ts                  # Shared helpers (resolveSlide, resolveHintValue, parseScore)
     App.tsx                   # Main Preact apps for views
     components/               # Shared components (Carousel, SlideContent, ScoreControl, Header, ObfuscatedReading)
-    Icons/                    # Custom SVG Icons (Dice, Chevrons, etc.)
+    Icons/                    # Custom SVG Icons (Dice, Chevrons, Eye/EyeOff, ExternalLink, ImageOff, etc.)
     RandomSampleView/         # View logic for Random Sample View
     StaticSampleView/         # View logic for Static Sample View
     RandomPartialView/        # View logic for Partial Reading View
-    ViewOption/               # Defines configuration options (Hint 1/2/3, Count slider, Answer, Readings, Revealed Char Index)
-    randomIndices/            # Seeds and generates deterministic random indices
-    styles/                   # Modular CSS files (index.css entry bundled by esbuild into dist/styles.css)
+    ViewOption/               # Defines configuration options (Hint 1/2/3, Limit, Count slider, Answer, Readings, Revealed character, Score options, Prefer low scores)
+    randomIndices/            # Seeds and generates deterministic uniform and weighted random indices
+    styles/                   # Modular CSS files (index.css entry bundled by esbuild into dist/styles.css; uses sinitsa-* prefix and Obsidian design tokens)
     static/                   # Contains static assets (manifest.json) copied to build dist
     **/*.test.ts(x)           # Colocated Vitest unit and component tests
   test/
@@ -136,7 +137,7 @@ Set `ADB_DEST_DIR` in `.env` (see `example.env`), then run:
 ## Agent do/don't
 
 **Do**
-- Put static files (`manifest.json`, `styles.css`) inside `src/static/`.
+- Put static files (`manifest.json`) inside `src/static/`, and modular CSS files (`sinitsa-*` prefix, Obsidian design tokens) inside `src/styles/`.
 - Ensure new dependencies are mobile-friendly and bundle-compatible.
 - Run tests (`npm run test`) to verify changes to core functions.
 - Run typecheck (`npm run typecheck`) to ensure clean compilation.

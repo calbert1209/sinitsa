@@ -5,7 +5,7 @@
 	flex-wrap: wrap;
 	align-items: center;
 	justify-content: center;
-	gap: 6px;
+	gap: var(--size-2-3, 6px);
 }
 
 .sinitsa-reading-chip {
@@ -14,8 +14,8 @@
 	justify-content: center;
 	min-width: 1.6em;
 	min-height: 1.6em;
-	padding: 2px 8px;
-	border-radius: var(--radius-s, 4px);
+	padding: var(--size-2-1) var(--size-4-2);
+	border-radius: var(--radius-s);
 	background-color: var(--background-secondary);
 	border: 1px solid var(--background-modifier-border);
 	font-weight: 600;
@@ -30,26 +30,26 @@
 .sinitsa-reading-empty {
 	color: var(--text-muted);
 	font-weight: 400;
-	font-size: var(--font-ui-small, 0.875em);
+	font-size: var(--font-ui-small);
 }
 
 .sinitsa-reading-actions {
 	display: flex;
 	align-items: center;
-	gap: 8px;
+	gap: var(--size-4-2);
 	flex-shrink: 0;
 }
 
 .sinitsa-reveal-button {
 	display: inline-flex;
 	align-items: center;
-	gap: 6px;
+	gap: var(--size-2-3, 6px);
 	cursor: pointer;
-	height: 36px;
-	padding: 0 10px;
+	height: var(--size-4-9);
+	padding: 0 var(--size-4-3);
 }
 
 .sinitsa-reveal-button svg {
-	width: 16px;
-	height: 16px;
+	width: var(--icon-s, 16px);
+	height: var(--icon-s, 16px);
 }

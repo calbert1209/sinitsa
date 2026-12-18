@@ -10,9 +10,13 @@ import {
 import { render } from "preact";
 import { SinitsaEvent } from "./events";
 import { SettingsStore } from "./main";
-import { generateIndices } from "./randomIndices";
+import { generateIndices, generateWeightedIndices } from "./randomIndices";
 import { BaseItem } from "./store";
-import { getScoreViewOptions, ScoreViewOptions } from "./ViewOption";
+import {
+	getScoreViewOptions,
+	isPreferLowScores,
+	ScoreViewOptions,
+} from "./ViewOption";
 
 export abstract class BaseSinitsaView extends BasesView {
 	readonly settingsStore: SettingsStore;
@@ -152,9 +156,32 @@ export abstract class BaseSinitsaView extends BasesView {
 
 	protected getSampledEntries = (count: number): BasesEntry[] => {
 		const entries = this.getAllEntries();
+		const targetCount = Math.min(count, entries.length);
+		if (targetCount <= 0) {
+			return [];
+		}
+
+		if (isPreferLowScores(this.config)) {
+			const { scoreProperty, max } = getScoreViewOptions(this.config);
+			const weights = entries.map((entry) => {
+				const raw =
+					this.app.metadataCache.getFileCache(entry.file)?.frontmatter?.[
+						scoreProperty
+					];
+				const score = this.parseScore(raw);
+				return Math.max(1, max - score + 1);
+			});
+			const indices = generateWeightedIndices(
+				this.getSeed(),
+				targetCount,
+				weights,
+			);
+			return indices.map((index) => entries[index]);
+		}
+
 		const indices = generateIndices(
 			this.getSeed(),
-			Math.min(count, entries.length),
+			targetCount,
 			entries.length,
 		);
 		return indices.map((index) => entries[index]);

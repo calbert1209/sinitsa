@@ -1,11 +1,11 @@
 .sinitsa-card {
 	background-color: var(--background-primary);
 	border: 1px solid var(--background-modifier-border);
-	border-radius: 5px;
-	margin-bottom: 20px;
+	border-radius: var(--radius-s);
+	margin-bottom: var(--size-4-5);
 	display: flex;
 	flex-direction: column;
-	gap: 5px;
+	gap: var(--size-4-1);
 }
 
 .sinitsa-card-fade {
@@ -15,7 +15,7 @@
 @keyframes sinitsa-fade-in {
 	from {
 		opacity: 0;
-		transform: translateY(4px);
+		transform: translateY(var(--size-4-1));
 	}
 	to {
 		opacity: 1;
@@ -30,12 +30,12 @@
 }
 
 .sinitsa-card-body {
-	padding: 12px 20px;
+	padding: var(--size-4-3) var(--size-4-5);
 	width: 100%;
 	display: flex;
 	justify-content: space-between;
 	align-items: center;
-	gap: 20px;
+	gap: var(--size-4-5);
 }
 
 .sinitsa-card.is-large .sinitsa-card-body {

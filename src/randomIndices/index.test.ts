@@ -1,4 +1,4 @@
-import { generateIndices } from ".";
+import { generateIndices, generateWeightedIndices } from ".";
 
 const testSeed = 256;
 
@@ -165,4 +165,55 @@ describe(`${generateIndices.name}`, () => {
 			);
 		}
 	);
+});
+
+describe(`${generateWeightedIndices.name}`, () => {
+	test("returns deterministic results for the same seed and weights", () => {
+		const weights = [10, 50, 1, 25, 100];
+		const first = generateWeightedIndices(testSeed, 3, weights);
+		const second = generateWeightedIndices(testSeed, 3, weights);
+
+		expect(first).toEqual(second);
+		expect(first).toHaveLength(3);
+		expect(new Set(first).size).toBe(3);
+		expect(first.every((n) => n >= 0 && n < weights.length)).toBe(true);
+	});
+
+	test("favors higher weights over lower weights across seeds", () => {
+		const weights = [1, 100];
+		let highWeightFirstCount = 0;
+
+		for (let s = 1; s <= 100; s++) {
+			const [picked] = generateWeightedIndices(s, 1, weights);
+			if (picked === 1) {
+				highWeightFirstCount++;
+			}
+		}
+
+		expect(highWeightFirstCount).toBeGreaterThan(85);
+	});
+
+	test("clamps zero, negative, and NaN weights safely to positive floor", () => {
+		const result = generateWeightedIndices(testSeed, 4, [0, -10, Number.NaN, 5]);
+		expect(result).toHaveLength(4);
+		expect(new Set(result).size).toBe(4);
+		expect([...result].sort((a, b) => a - b)).toEqual([0, 1, 2, 3]);
+	});
+
+	test("handles count <= 0 and empty weights", () => {
+		expect(generateWeightedIndices(testSeed, 0, [10, 20])).toEqual([]);
+		expect(generateWeightedIndices(testSeed, -3, [10, 20])).toEqual([]);
+		expect(generateWeightedIndices(testSeed, 3, [])).toEqual([]);
+	});
+
+	test("returns all unique indices when count >= weights.length", () => {
+		const weights = [1, 2, 3, 4];
+		const atLength = generateWeightedIndices(testSeed, 4, weights);
+		const aboveLength = generateWeightedIndices(testSeed, 10, weights);
+
+		expect(atLength).toHaveLength(4);
+		expect([...atLength].sort((a, b) => a - b)).toEqual([0, 1, 2, 3]);
+		expect(aboveLength).toHaveLength(4);
+		expect([...aboveLength].sort((a, b) => a - b)).toEqual([0, 1, 2, 3]);
+	});
 });
