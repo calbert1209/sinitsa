@@ -1,0 +1,21 @@
+.sinitsa-slide {
+	cursor: pointer;
+	font-size: large;
+	font-weight: 900;
+	flex-grow: 1;
+	display: flex;
+	justify-content: center;
+}
+
+.sinitsa-slide-text {
+	cursor: pointer;
+	font-size: large;
+}
+
+.sinitsa-slide-image {
+	width: min(100%, calc(var(--sinitsa-image-max-height) * 2));
+	max-width: 100%;
+	height: auto;
+	max-height: var(--sinitsa-image-max-height);
+	object-fit: cover;
+}

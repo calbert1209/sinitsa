@@ -1,6 +1,7 @@
 import { Signal } from "@preact/signals";
 import { BasesEntry, BasesView, Keymap, QueryController, TFile } from "obsidian";
 import { render } from "preact";
+import { SinitsaEvent } from "./events";
 import { SettingsStore } from "./main";
 import { generateIndices } from "./randomIndices";
 import { BaseItem } from "./store";
@@ -22,6 +23,9 @@ export abstract class BaseSinitsaView extends BasesView {
 	) {
 		super(controller);
 		this.containerEl = parentEl.createDiv("sinitsa-view-container");
+		this.containerEl.addEventListener(SinitsaEvent.shuffle, () => {
+			void this.runShuffle();
+		});
 		this.settingsStore = settingsStore;
 	}
 

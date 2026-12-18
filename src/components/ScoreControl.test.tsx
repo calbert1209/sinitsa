@@ -6,7 +6,7 @@ import type { BaseItem } from "../store";
 import { ScoreControl } from "./ScoreControl";
 
 describe("ScoreControl", () => {
-	it("renders the footer with item.score inside .base-list-entry-score", () => {
+	it("renders the footer with item.score inside .sinitsa-score-value", () => {
 		const file = createMockFile("notes/sample.md");
 		const item: BaseItem = { file, score: 42 };
 		const onChangeScore = vi.fn<
@@ -17,10 +17,10 @@ describe("ScoreControl", () => {
 			<ScoreControl item={item} index={2} onChangeScore={onChangeScore} />,
 		);
 
-		const footer = container.querySelector(".base-list-entry-footer");
+		const footer = container.querySelector(".sinitsa-score");
 		expect(footer).not.toBeNull();
 
-		const scoreEl = footer?.querySelector(".base-list-entry-score") ?? null;
+		const scoreEl = footer?.querySelector(".sinitsa-score-value") ?? null;
 		expect(scoreEl).not.toBeNull();
 		expect(scoreEl?.textContent).toBe("42");
 	});
@@ -38,7 +38,7 @@ describe("ScoreControl", () => {
 		);
 
 		const buttons = container.querySelectorAll(
-			"button.base-list-score-adjust-button",
+			"button.sinitsa-score-button",
 		);
 		expect(buttons).toHaveLength(4);
 

@@ -1,8 +1,13 @@
 import { fireEvent, render, waitFor } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
 import { ObfuscatedViewApp, RandomViewApp, StaticViewApp } from "./App";
-import { createItemsSignal, Item, ObfuscatedItem } from "./store";
+import { createItemsSignal, Item, ObfuscatedItem, Slide } from "./store";
 import { createMockFile } from "../test/factories";
+
+const textSlide = (text: string, label = "Hint"): Slide => ({
+	label,
+	content: { kind: "text", text },
+});
 
 describe("RandomViewApp", () => {
 	it("renders Header with Shuffle button, cards from itemsSignal, reacts to updates, and wires callbacks", async () => {
@@ -13,9 +18,7 @@ describe("RandomViewApp", () => {
 			{
 				file: file1,
 				score: 40,
-				hint1: "Hint One",
-				hint2: undefined,
-				hint3: undefined,
+				slides: [textSlide("Hint One")],
 			},
 		];
 
@@ -32,7 +35,7 @@ describe("RandomViewApp", () => {
 			/>,
 		);
 
-		expect(container.querySelector(".bases-list-group-header")).not.toBeNull();
+		expect(container.querySelector(".sinitsa-header")).not.toBeNull();
 		const shuffleButton = getByText("Shuffle").closest(
 			"button",
 		) as HTMLButtonElement;
@@ -40,12 +43,12 @@ describe("RandomViewApp", () => {
 		fireEvent.click(shuffleButton);
 		expect(onShuffle).toHaveBeenCalledTimes(1);
 
-		expect(container.querySelectorAll(".custom_view_card")).toHaveLength(1);
+		expect(container.querySelectorAll(".sinitsa-card")).toHaveLength(1);
 		expect(
-			container.querySelector(".base-list-entry-text-inner")?.textContent,
+			container.querySelector(".sinitsa-slide-text")?.textContent,
 		).toBe("Hint One");
 		expect(
-			container.querySelector(".base-list-entry-score")?.textContent,
+			container.querySelector(".sinitsa-score-value")?.textContent,
 		).toBe("40");
 
 		// Reacts to signal update
@@ -53,36 +56,32 @@ describe("RandomViewApp", () => {
 			{
 				file: file1,
 				score: 40,
-				hint1: "Hint One",
-				hint2: undefined,
-				hint3: undefined,
+				slides: [textSlide("Hint One")],
 			},
 			{
 				file: file2,
 				score: 75,
-				hint1: "Hint Two",
-				hint2: undefined,
-				hint3: undefined,
+				slides: [textSlide("Hint Two")],
 			},
 		];
 
 		await waitFor(() => {
-			expect(container.querySelectorAll(".custom_view_card")).toHaveLength(2);
+			expect(container.querySelectorAll(".sinitsa-card")).toHaveLength(2);
 		});
 
-		const cards = container.querySelectorAll(".custom_view_card");
+		const cards = container.querySelectorAll(".sinitsa-card");
 		const secondCard = cards[1] as HTMLElement;
 
 		// Wires onClickItem
 		fireEvent.click(
-			secondCard.querySelector(".base-list-entry-text") as HTMLElement,
+			secondCard.querySelector(".sinitsa-slide") as HTMLElement,
 		);
 		expect(onClickItem).toHaveBeenCalledTimes(1);
 		expect(onClickItem.mock.calls[0]?.[1]).toBe("notes/two.md");
 
 		// Wires onChangeScore (index=1, file=file2, delta=+1 via third score button)
 		const scoreButtons = secondCard.querySelectorAll(
-			"button.base-list-score-adjust-button",
+			"button.sinitsa-score-button",
 		);
 		expect(scoreButtons).toHaveLength(4);
 		fireEvent.click(scoreButtons[2] as HTMLButtonElement);
@@ -99,16 +98,12 @@ describe("StaticViewApp", () => {
 			{
 				file: file1,
 				score: 10,
-				hint1: "Static A",
-				hint2: undefined,
-				hint3: undefined,
+				slides: [textSlide("Static A")],
 			},
 			{
 				file: file2,
 				score: 90,
-				hint1: "Static B",
-				hint2: undefined,
-				hint3: undefined,
+				slides: [textSlide("Static B")],
 			},
 		];
 
@@ -123,28 +118,28 @@ describe("StaticViewApp", () => {
 			/>,
 		);
 
-		const header = container.querySelector(".bases-list-group-header");
+		const header = container.querySelector(".sinitsa-header");
 		expect(header).not.toBeNull();
 		expect(queryByText("Shuffle")).toBeNull();
 		expect(header?.querySelector("button")).toBeNull();
 
-		const cards = container.querySelectorAll(".custom_view_card");
+		const cards = container.querySelectorAll(".sinitsa-card");
 		expect(cards).toHaveLength(2);
 		expect(
-			cards[0]?.querySelector(".base-list-entry-text-inner")?.textContent,
+			cards[0]?.querySelector(".sinitsa-slide-text")?.textContent,
 		).toBe("Static A");
 		expect(
-			cards[1]?.querySelector(".base-list-entry-text-inner")?.textContent,
+			cards[1]?.querySelector(".sinitsa-slide-text")?.textContent,
 		).toBe("Static B");
 
 		fireEvent.click(
-			cards[0]?.querySelector(".base-list-entry-text") as HTMLElement,
+			cards[0]?.querySelector(".sinitsa-slide") as HTMLElement,
 		);
 		expect(onClickItem).toHaveBeenCalledTimes(1);
 		expect(onClickItem.mock.calls[0]?.[1]).toBe("static/a.md");
 
 		const firstCardScoreButtons = cards[0]?.querySelectorAll(
-			"button.base-list-score-adjust-button",
+			"button.sinitsa-score-button",
 		);
 		fireEvent.click(firstCardScoreButtons?.[0] as HTMLButtonElement);
 		expect(onChangeScore).toHaveBeenCalledWith(0, file1, -5);
@@ -193,31 +188,31 @@ describe("ObfuscatedViewApp", () => {
 		fireEvent.click(shuffleButton);
 		expect(onShuffle).toHaveBeenCalledTimes(1);
 
-		const cards = container.querySelectorAll(".custom_view_card");
+		const cards = container.querySelectorAll(".sinitsa-card");
 		expect(cards).toHaveLength(2);
 
 		expect(
-			cards[0]?.querySelector(".base-list-entry-text-inner")?.textContent,
+			cards[0]?.querySelector(".sinitsa-slide-text")?.textContent,
 		).toBe("aYc");
 		expect(
-			cards[0]?.querySelector(".base-list-entry-score")?.textContent,
+			cards[0]?.querySelector(".sinitsa-score-value")?.textContent,
 		).toBe("55");
 
 		expect(
-			cards[1]?.querySelector(".base-list-entry-text-inner")?.textContent,
+			cards[1]?.querySelector(".sinitsa-slide-text")?.textContent,
 		).toBe("Mq");
 		expect(
-			cards[1]?.querySelector(".base-list-entry-score")?.textContent,
+			cards[1]?.querySelector(".sinitsa-score-value")?.textContent,
 		).toBe("80");
 
 		fireEvent.click(
-			cards[1]?.querySelector(".base-list-entry-text") as HTMLElement,
+			cards[1]?.querySelector(".sinitsa-slide") as HTMLElement,
 		);
 		expect(onClickItem).toHaveBeenCalledTimes(1);
 		expect(onClickItem.mock.calls[0]?.[1]).toBe("partial/two.md");
 
 		const secondCardScoreButtons = cards[1]?.querySelectorAll(
-			"button.base-list-score-adjust-button",
+			"button.sinitsa-score-button",
 		);
 		fireEvent.click(secondCardScoreButtons?.[3] as HTMLButtonElement);
 		expect(onChangeScore).toHaveBeenCalledWith(1, file2, 5);

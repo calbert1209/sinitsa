@@ -29,7 +29,10 @@ describe("ObfuscatedReading", () => {
 		);
 
 		expect(
-			container.querySelector(".base-list-entry-text-inner")?.textContent,
+			container.querySelector("[data-sinitsa-slides]"),
+		).not.toBeNull();
+		expect(
+			container.querySelector(".sinitsa-slide-text")?.textContent,
 		).toBe("r0Yr2");
 	});
 
@@ -44,7 +47,7 @@ describe("ObfuscatedReading", () => {
 		);
 
 		expect(
-			container.querySelector(".base-list-entry-text-inner")?.textContent,
+			container.querySelector(".sinitsa-slide-text")?.textContent,
 		).toBe("");
 	});
 
@@ -57,7 +60,7 @@ describe("ObfuscatedReading", () => {
 		const { container: c1 } = render(
 			<ObfuscatedReading item={missingAnswerItem} onClickItem={vi.fn()} />,
 		);
-		expect(c1.querySelector(".base-list-entry-text-inner")?.textContent).toBe(
+		expect(c1.querySelector(".sinitsa-slide-text")?.textContent).toBe(
 			"ac",
 		);
 
@@ -69,7 +72,7 @@ describe("ObfuscatedReading", () => {
 		const { container: c2 } = render(
 			<ObfuscatedReading item={shortAnswerItem} onClickItem={vi.fn()} />,
 		);
-		expect(c2.querySelector(".base-list-entry-text-inner")?.textContent).toBe(
+		expect(c2.querySelector(".sinitsa-slide-text")?.textContent).toBe(
 			"ab",
 		);
 	});
@@ -85,14 +88,14 @@ describe("ObfuscatedReading", () => {
 		);
 
 		const buttons = container.querySelectorAll(
-			"button.base-list-entry-body-button",
+			"button.sinitsa-nav-button",
 		);
 		expect(buttons).toHaveLength(2);
 		const leftButton = buttons[0] as HTMLButtonElement;
 		const rightButton = buttons[1] as HTMLButtonElement;
 
 		const getSlideText = () =>
-			container.querySelector(".base-list-entry-text-inner")?.textContent;
+			container.querySelector(".sinitsa-slide-text")?.textContent;
 
 		expect(getSlideText()).toBe("Ch1h2");
 
@@ -120,7 +123,7 @@ describe("ObfuscatedReading", () => {
 		);
 
 		const readingImg = container.querySelector(
-			"img.base-list-entry-image",
+			"img.sinitsa-slide-image",
 		) as HTMLImageElement | null;
 		expect(readingImg).not.toBeNull();
 		expect(readingImg?.getAttribute("alt")).toBe("Item Image");
@@ -128,13 +131,13 @@ describe("ObfuscatedReading", () => {
 
 		// Switch to answer slide which is plain text
 		const rightButton = container.querySelectorAll(
-			"button.base-list-entry-body-button",
+			"button.sinitsa-nav-button",
 		)[1] as HTMLButtonElement;
 		fireEvent.click(rightButton);
 
-		expect(container.querySelector("img.base-list-entry-image")).toBeNull();
+		expect(container.querySelector("img.sinitsa-slide-image")).toBeNull();
 		expect(
-			container.querySelector(".base-list-entry-text-inner")?.textContent,
+			container.querySelector(".sinitsa-slide-text")?.textContent,
 		).toBe("XY");
 
 		// Also verify answer slide starting with app:// renders <img>
@@ -148,17 +151,17 @@ describe("ObfuscatedReading", () => {
 		);
 		fireEvent.click(
 			c2.querySelectorAll(
-				"button.base-list-entry-body-button",
+				"button.sinitsa-nav-button",
 			)[1] as HTMLButtonElement,
 		);
 		const answerImg = c2.querySelector(
-			"img.base-list-entry-image",
+			"img.sinitsa-slide-image",
 		) as HTMLImageElement | null;
 		expect(answerImg).not.toBeNull();
 		expect(answerImg?.getAttribute("src")).toBe("app://local/answer.png");
 	});
 
-	it("calls onClickItem with event and item.file.path when clicking .base-list-entry-text", () => {
+	it("calls onClickItem with event and item.file.path when clicking .sinitsa-slide", () => {
 		const onClickItem = vi.fn();
 		const item = makeObfuscatedItem({
 			file: createMockFile("vocab/clicked.md"),
@@ -168,7 +171,7 @@ describe("ObfuscatedReading", () => {
 		);
 
 		const textContainer = container.querySelector(
-			".base-list-entry-text",
+			".sinitsa-slide",
 		) as HTMLElement;
 		fireEvent.click(textContainer);
 
@@ -189,7 +192,7 @@ describe("ObfuscatedReading", () => {
 		);
 
 		const getSlideText = () =>
-			container.querySelector(".base-list-entry-text-inner")?.textContent;
+			container.querySelector(".sinitsa-slide-text")?.textContent;
 
 		expect(getSlideText()).toBe("r0Br2");
 
@@ -205,7 +208,7 @@ describe("ObfuscatedReading", () => {
 
 		// answerSlide updates to "XYZ"
 		const rightButton = container.querySelectorAll(
-			"button.base-list-entry-body-button",
+			"button.sinitsa-nav-button",
 		)[1] as HTMLButtonElement;
 		fireEvent.click(rightButton);
 		expect(getSlideText()).toBe("XYZ");
@@ -222,7 +225,7 @@ describe("ObfuscatedReading", () => {
 		);
 
 		expect(
-			container.querySelector(".base-list-entry-text-inner")?.textContent,
+			container.querySelector(".sinitsa-slide-text")?.textContent,
 		).toBe("r0--D");
 	});
 
@@ -232,7 +235,7 @@ describe("ObfuscatedReading", () => {
 		);
 
 		const buttons = container.querySelectorAll(
-			"button.base-list-entry-body-button",
+			"button.sinitsa-nav-button",
 		);
 		expect(buttons).toHaveLength(2);
 		expect(buttons[0]?.getAttribute("type")).toBe("button");
@@ -241,7 +244,7 @@ describe("ObfuscatedReading", () => {
 		expect(buttons[1]?.getAttribute("aria-label")).toBe("Next slide");
 	});
 
-	it("activates .base-list-entry-text via Enter and Space keys", () => {
+	it("activates .sinitsa-slide via Enter and Space keys", () => {
 		const onClickItem = vi.fn();
 		const item = makeObfuscatedItem({
 			file: createMockFile("vocab/keyboard.md"),
@@ -251,7 +254,7 @@ describe("ObfuscatedReading", () => {
 		);
 
 		const textContainer = container.querySelector(
-			".base-list-entry-text",
+			".sinitsa-slide",
 		) as HTMLElement;
 		expect(textContainer.getAttribute("role")).toBe("button");
 		expect(textContainer.getAttribute("tabindex")).toBe("0");

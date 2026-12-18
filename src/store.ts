@@ -6,11 +6,20 @@ export type BaseItem = {
 	file: TFile;
 };
 
-export type Item = {
-	hint1: string | undefined;
-	hint2: string | undefined;
-	hint3: string | undefined;
-} & BaseItem;
+export type SlideContent =
+	| { kind: "text"; text: string }
+	| { kind: "image"; src: string; alt: string }
+	| { kind: "missing-image"; path: string }
+	| { kind: "rich"; text: string; render: (el: HTMLElement) => void };
+
+export type Slide = {
+	label: string;
+	content: SlideContent;
+};
+
+export type Item = BaseItem & {
+	slides: Slide[];
+};
 
 export type ObfuscatedItem = {
 	readings: string | undefined;

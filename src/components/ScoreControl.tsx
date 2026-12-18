@@ -20,10 +20,10 @@ export const ScoreControl = ({
 	onChangeScore,
 }: ScoreControlProps): JSX.Element => {
 	return (
-		<div className="base-list-entry-footer">
+		<div className="sinitsa-score">
 			<button
 				type="button"
-				className="base-list-score-adjust-button"
+				className="sinitsa-score-button"
 				aria-label="Decrease score by 5"
 				onClick={() => onChangeScore(index, item.file, -5)}
 			>
@@ -31,16 +31,16 @@ export const ScoreControl = ({
 			</button>
 			<button
 				type="button"
-				className="base-list-score-adjust-button"
+				className="sinitsa-score-button"
 				aria-label="Decrease score by 1"
 				onClick={() => onChangeScore(index, item.file, -1)}
 			>
 				<ChevronLeftIcon />
 			</button>
-			<div className="base-list-entry-score">{item.score}</div>
+			<div className="sinitsa-score-value">{item.score}</div>
 			<button
 				type="button"
-				className="base-list-score-adjust-button"
+				className="sinitsa-score-button"
 				aria-label="Increase score by 1"
 				onClick={() => onChangeScore(index, item.file, 1)}
 			>
@@ -48,7 +48,7 @@ export const ScoreControl = ({
 			</button>
 			<button
 				type="button"
-				className="base-list-score-adjust-button"
+				className="sinitsa-score-button"
 				aria-label="Increase score by 5"
 				onClick={() => onChangeScore(index, item.file, 5)}
 			>

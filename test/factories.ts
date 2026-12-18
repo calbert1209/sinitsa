@@ -81,6 +81,7 @@ export function createMockApp(options?: {
 		workspace: {
 			openLinkText,
 		},
+		renderContext: {},
 	} as unknown as App;
 
 	return {
@@ -123,8 +124,13 @@ export function createMockEntry(
 export function createMockConfig(
 	values: Record<string, unknown> = {},
 ): BasesViewConfig {
+	const store: Record<string, unknown> = { ...values };
 	return {
-		get: vi.fn((key: string) => values[key]),
+		get: vi.fn((key: string) => store[key]),
+		set: vi.fn((key: string, value: unknown) => {
+			store[key] = value;
+		}),
+		getDisplayName: vi.fn((propertyId: BasesPropertyId) => propertyId),
 	} as unknown as BasesViewConfig;
 }
 

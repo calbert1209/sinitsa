@@ -1,0 +1,19 @@
+.sinitsa-card {
+	background-color: var(--background-primary);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: 5px;
+	margin-bottom: 20px;
+	display: flex;
+	flex-direction: column;
+	gap: 5px;
+}
+
+.sinitsa-card-body {
+	padding: 12px 20px;
+	width: 100%;
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: 20px;
+	min-height: var(--sinitsa-image-max-height);
+}

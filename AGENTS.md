@@ -67,17 +67,19 @@ Set `ADB_DEST_DIR` in `.env` (see `example.env`), then run:
   src/
     main.ts                   # Plugin entry point (registers Random Sample, Static Sample, and Partial Reading views)
     BaseSinitsaView.ts        # Abstract base class extending BasesView (metadataCache score read, frontmatter write 0–100, entry helpers, onunload, shuffle/concurrency guards)
-    store.ts                  # Per-view-instance Preact signal factory (createItemsSignal) and item types
-    utils.ts                  # Shared helpers (resolveHintValue, parseScore)
+    events.ts                 # Shared DOM custom event names (SinitsaEvent) for decoupled commands and components
+    store.ts                  # Per-view-instance Preact signal factory (createItemsSignal) and slide/item types
+    utils.ts                  # Shared helpers (resolveSlide, resolveHintValue, parseScore)
     App.tsx                   # Main Preact apps for views
-    components/               # Shared components (Carousel, ScoreControl, Header, ObfuscatedReading)
+    components/               # Shared components (Carousel, SlideContent, ScoreControl, Header, ObfuscatedReading)
     Icons/                    # Custom SVG Icons (Dice, Chevrons, etc.)
     RandomSampleView/         # View logic for Random Sample View
     StaticSampleView/         # View logic for Static Sample View
     RandomPartialView/        # View logic for Partial Reading View
     ViewOption/               # Defines configuration options (Hint 1/2/3, Count slider, Answer, Readings, Revealed Char Index)
     randomIndices/            # Seeds and generates deterministic random indices
-    static/                   # Contains static assets (manifest.json, styles.css) copied to build dist
+    styles/                   # Modular CSS files (index.css entry bundled by esbuild into dist/styles.css)
+    static/                   # Contains static assets (manifest.json) copied to build dist
     **/*.test.ts(x)           # Colocated Vitest unit and component tests
   test/
     setup.ts                  # Preact Testing Library cleanup, Obsidian DOM helpers, and mock reset

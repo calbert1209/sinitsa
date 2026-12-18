@@ -42,7 +42,24 @@ export abstract class Plugin {
 	loadData = vi.fn<() => Promise<unknown>>(async () => ({}));
 	saveData = vi.fn<(data: unknown) => Promise<void>>(async () => {});
 	registerBasesView = vi.fn();
+	addCommand = vi.fn();
 }
+
+export class Notice {
+	static messages: string[] = [];
+	static spy = vi.fn<(message: string | DocumentFragment, duration?: number) => void>();
+	message: string | DocumentFragment;
+	duration?: number;
+
+	constructor(message: string | DocumentFragment, duration?: number) {
+		this.message = message;
+		this.duration = duration;
+		Notice.messages.push(typeof message === "string" ? message : message.textContent ?? "");
+		Notice.spy(message, duration);
+	}
+}
+
+export const setTooltip = vi.fn();
 
 export const Keymap = {
 	isModEvent: vi.fn(

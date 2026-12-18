@@ -2,8 +2,8 @@ import { TFile } from "obsidian";
 import { createElement, render } from "preact";
 import { StaticViewApp } from "../App";
 import { BaseSinitsaView } from "../BaseSinitsaView";
-import { createItemsSignal, Item } from "../store";
-import { resolveHintValue } from "../utils";
+import { createItemsSignal, Item, Slide } from "../store";
+import { resolveSlide } from "../utils";
 import { getStaticViewOptionValue } from "../ViewOption";
 
 export const StaticSampleViewType = "static-sample-view";
@@ -37,18 +37,18 @@ export class StaticSampleView extends BaseSinitsaView {
 
 		for (let i = 0; i < entries.length; i++) {
 			const entry = entries[i];
-			const [safeHint1, safeHint2, safeHint3] = [
-				hint1,
-				hint2,
-				hint3,
-			].map((hint) => resolveHintValue(this.app, entry, hint));
+			const slides = [hint1, hint2, hint3]
+				.map((propId) => {
+					if (!propId) return undefined;
+					const label = this.config.getDisplayName(propId) ?? propId;
+					return resolveSlide(this.app, entry, propId, label);
+				})
+				.filter((slide): slide is Slide => slide !== undefined);
 
 			const score = await this.getScore(entry.file);
 
 			items.push({
-				hint1: safeHint1,
-				hint2: safeHint2,
-				hint3: safeHint3,
+				slides,
 				score,
 				file: entry.file,
 			});

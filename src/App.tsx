@@ -34,10 +34,10 @@ const SampleViewApp = ({
 	onShuffle,
 }: SampleAppProps): JSX.Element => {
 	return (
-		<div className="bases-list-group">
+		<div className="sinitsa-list">
 			<Header onShuffle={onShuffle} />
 			{itemsSignal.value.map((item, index) => (
-				<div key={item.file.path} className="custom_view_card">
+				<div key={item.file.path} className="sinitsa-card">
 					<Carousel item={item} onClickItem={onClickItem} />
 					<ScoreControl
 						item={item}
@@ -57,10 +57,10 @@ export const ObfuscatedViewApp = ({
 	onShuffle,
 }: ObfuscatedAppProps): JSX.Element => {
 	return (
-		<div className="bases-list-group">
+		<div className="sinitsa-list">
 			<Header onShuffle={onShuffle} />
 			{itemsSignal.value.map((item, index) => (
-				<div key={item.file.path} className="custom_view_card">
+				<div key={item.file.path} className="sinitsa-card">
 					<ObfuscatedReading item={item} onClickItem={onClickItem} />
 					<ScoreControl
 						item={item satisfies BaseItem}

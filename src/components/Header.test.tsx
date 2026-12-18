@@ -7,7 +7,7 @@ describe("Header", () => {
 		const onShuffle = vi.fn();
 		const { container } = render(<Header onShuffle={onShuffle} />);
 
-		const header = container.querySelector(".bases-list-group-header");
+		const header = container.querySelector(".sinitsa-header");
 		expect(header).not.toBeNull();
 
 		const button = header?.querySelector("button") ?? null;
@@ -28,7 +28,7 @@ describe("Header", () => {
 	it("renders header without any button when onShuffle is omitted", () => {
 		const { container } = render(<Header />);
 
-		const header = container.querySelector(".bases-list-group-header");
+		const header = container.querySelector(".sinitsa-header");
 		expect(header).not.toBeNull();
 		expect(header?.querySelector("button")).toBeNull();
 	});

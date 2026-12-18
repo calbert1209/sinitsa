@@ -80,13 +80,13 @@ describe("RandomSampleView", () => {
 		expect(view.type).toBe("random-sample-view");
 	});
 
-	it("onload() mounts RandomViewApp inside .sinitsa-view-container with .bases-list-group and Shuffle button", () => {
+	it("onload() mounts RandomViewApp inside .sinitsa-view-container with .sinitsa-list and Shuffle button", () => {
 		const { view, container } = createView();
 		mountedContainers.push(container);
 
 		view.onload();
 
-		const listGroup = container.querySelector(".bases-list-group");
+		const listGroup = container.querySelector(".sinitsa-list");
 		expect(listGroup).not.toBeNull();
 
 		const buttons = Array.from(container.querySelectorAll("button"));
@@ -156,7 +156,7 @@ describe("RandomSampleView", () => {
 
 		expect(getItems(view)).toHaveLength(2);
 		expect(getItems(view).map((item) => item.file)).toEqual(expectedFiles);
-		expect(container.querySelectorAll(".custom_view_card")).toHaveLength(2);
+		expect(container.querySelectorAll(".sinitsa-card")).toHaveLength(2);
 
 		// Verify determinism on repeated call with same seed
 		const firstRun = getItems(view).map((item) => ({ ...item }));
@@ -181,46 +181,74 @@ describe("RandomSampleView", () => {
 
 		expect(itemByPath.get("notes/one.md")).toEqual({
 			file: file1,
-			hint1: "One",
-			hint2: "app://local/images/bird.png",
-			hint3: undefined,
+			slides: [
+				{ label: "note.title", content: { kind: "text", text: "One" } },
+				{
+					label: "note.image",
+					content: {
+						kind: "image",
+						src: "app://local/images/bird.png",
+						alt: "note.image",
+					},
+				},
+			],
 			score: 10,
 		});
 		expect(itemByPath.get("notes/two.md")).toEqual({
 			file: file2,
-			hint1: "Two",
-			hint2: "images/missing.png",
-			hint3: "detail-2",
+			slides: [
+				{ label: "note.title", content: { kind: "text", text: "Two" } },
+				{
+					label: "note.image",
+					content: { kind: "text", text: "images/missing.png" },
+				},
+				{ label: "note.extra", content: { kind: "text", text: "detail-2" } },
+			],
 			score: 25,
 		});
 		expect(itemByPath.get("notes/three.md")).toEqual({
 			file: file3,
-			hint1: "Three",
-			hint2: undefined,
-			hint3: "detail-3",
+			slides: [
+				{ label: "note.title", content: { kind: "text", text: "Three" } },
+				{ label: "note.extra", content: { kind: "text", text: "detail-3" } },
+			],
 			score: 0,
 		});
 		expect(itemByPath.get("notes/four.md")).toEqual({
 			file: file4,
-			hint1: "Four",
-			hint2: "app://local/images/bird.png",
-			hint3: "detail-4",
+			slides: [
+				{ label: "note.title", content: { kind: "text", text: "Four" } },
+				{
+					label: "note.image",
+					content: {
+						kind: "image",
+						src: "app://local/images/bird.png",
+						alt: "note.image",
+					},
+				},
+				{ label: "note.extra", content: { kind: "text", text: "detail-4" } },
+			],
 			score: 80,
 		});
 		expect(getItems(view).map((item) => item.file)).toEqual(
 			clampedIndices.map((idx) => allEntries[idx].file),
 		);
 
-		const cards = Array.from(container.querySelectorAll(".custom_view_card"));
+		const cards = Array.from(container.querySelectorAll(".sinitsa-card"));
 		expect(cards).toHaveLength(4);
 		expect(
 			cards.map((card) =>
-				card.querySelector(".base-list-entry-text-inner")?.textContent,
+				card.querySelector(".sinitsa-slide-text")?.textContent,
 			),
-		).toEqual(getItems(view).map((item) => item.hint1));
+		).toEqual(
+			getItems(view).map((item) => {
+				const first = item.slides[0]?.content;
+				return first?.kind === "text" ? first.text : undefined;
+			}),
+		);
 		expect(
 			cards.map((card) =>
-				card.querySelector(".base-list-entry-score")?.textContent,
+				card.querySelector(".sinitsa-score-value")?.textContent,
 			),
 		).toEqual(getItems(view).map((item) => String(item.score)));
 
@@ -229,12 +257,12 @@ describe("RandomSampleView", () => {
 			(item) => item.file.path === "notes/one.md",
 		);
 		const nextBtn = cards[oneIndex].querySelectorAll(
-			".base-list-entry-body-button",
+			".sinitsa-nav-button",
 		)[1] as HTMLButtonElement;
 		nextBtn.click();
 		await vi.waitFor(() => {
 			const img = cards[oneIndex].querySelector(
-				"img.base-list-entry-image",
+				"img.sinitsa-slide-image",
 			) as HTMLImageElement | null;
 			expect(img).not.toBeNull();
 			expect(img?.getAttribute("src")).toBe("app://local/images/bird.png");
@@ -290,7 +318,7 @@ describe("RandomSampleView", () => {
 				expectedIndices.map((idx) => entries[idx].file),
 			);
 			const renderedTitles = Array.from(
-				container.querySelectorAll(".base-list-entry-text-inner"),
+				container.querySelectorAll(".sinitsa-slide-text"),
 			).map((el) => el.textContent);
 			expect(renderedTitles).toEqual(
 				expectedIndices.map((idx) => `Note ${idx}`),
@@ -412,12 +440,12 @@ describe("RandomSampleView", () => {
 		await view.onDataUpdated();
 
 		const initialItems = getItems(view).map((item) => ({ ...item }));
-		const cards = container.querySelectorAll(".custom_view_card");
+		const cards = container.querySelectorAll(".sinitsa-card");
 		expect(cards).toHaveLength(2);
 
 		// ScoreControl buttons in order: -5, -1, +1, +5
 		const firstCardButtons = cards[0].querySelectorAll(
-			".base-list-score-adjust-button",
+			".sinitsa-score-button",
 		);
 		const plusFiveButton = firstCardButtons[3] as HTMLButtonElement;
 		plusFiveButton.click();
@@ -429,12 +457,12 @@ describe("RandomSampleView", () => {
 			expect(changeScoreSpy).toHaveBeenCalledWith(targetItem.file, 5);
 			expect(getItems(view)[0].score).toBe(targetItem.score + 5);
 			expect(
-				cards[0].querySelector(".base-list-entry-score")?.textContent,
+				cards[0].querySelector(".sinitsa-score-value")?.textContent,
 			).toBe(String(targetItem.score + 5));
 		});
 
 		expect(getItems(view)[1]).toEqual(untouchedItem);
-		expect(cards[1].querySelector(".base-list-entry-score")?.textContent).toBe(
+		expect(cards[1].querySelector(".sinitsa-score-value")?.textContent).toBe(
 			String(untouchedItem.score),
 		);
 		expect(appCtx.frontmatterByPath.get(targetItem.file.path)?.score).toBe(
@@ -470,16 +498,16 @@ describe("RandomSampleView", () => {
 		const expectedItems = [
 			{
 				file: group1File,
-				hint1: "Group 1",
-				hint2: undefined,
-				hint3: undefined,
+				slides: [
+					{ label: "note.title", content: { kind: "text", text: "Group 1" } },
+				],
 				score: 12,
 			},
 			{
 				file: group2File,
-				hint1: "Group 2",
-				hint2: undefined,
-				hint3: undefined,
+				slides: [
+					{ label: "note.title", content: { kind: "text", text: "Group 2" } },
+				],
 				score: 34,
 			},
 		];
@@ -506,13 +534,13 @@ describe("RandomSampleView", () => {
 
 		await view.onDataUpdated();
 		expect(getItems(view)).toHaveLength(1);
-		expect(container.querySelectorAll(".custom_view_card")).toHaveLength(1);
+		expect(container.querySelectorAll(".sinitsa-card")).toHaveLength(1);
 
 		view.data = createMockQueryResult([]);
 		await view.onDataUpdated();
 
 		expect(getItems(view)).toEqual([]);
-		expect(container.querySelectorAll(".custom_view_card")).toHaveLength(0);
+		expect(container.querySelectorAll(".sinitsa-card")).toHaveLength(0);
 	});
 
 	it("keeps items and score updates completely independent across two mounted RandomSampleView instances", async () => {
@@ -540,50 +568,50 @@ describe("RandomSampleView", () => {
 		await viewB.view.onDataUpdated();
 
 		expect(
-			viewA.container.querySelector(".base-list-entry-text-inner")?.textContent,
+			viewA.container.querySelector(".sinitsa-slide-text")?.textContent,
 		).toBe("Alpha");
 		expect(
-			viewB.container.querySelector(".base-list-entry-text-inner")?.textContent,
+			viewB.container.querySelector(".sinitsa-slide-text")?.textContent,
 		).toBe("Beta");
 		expect(
-			viewA.container.querySelector(".base-list-entry-score")?.textContent,
+			viewA.container.querySelector(".sinitsa-score-value")?.textContent,
 		).toBe("10");
 		expect(
-			viewB.container.querySelector(".base-list-entry-score")?.textContent,
+			viewB.container.querySelector(".sinitsa-score-value")?.textContent,
 		).toBe("70");
 
 		// Adjust score (+5) in viewA only
 		const plusFiveA = viewA.container.querySelectorAll(
-			".base-list-score-adjust-button",
+			".sinitsa-score-button",
 		)[3] as HTMLButtonElement;
 		plusFiveA.click();
 
 		await vi.waitFor(() => {
 			expect(
-				viewA.container.querySelector(".base-list-entry-score")?.textContent,
+				viewA.container.querySelector(".sinitsa-score-value")?.textContent,
 			).toBe("15");
 		});
 
 		expect(getItems(viewA.view)).toEqual([
 			{
 				file: fileA,
-				hint1: "Alpha",
-				hint2: undefined,
-				hint3: undefined,
+				slides: [
+					{ label: "note.title", content: { kind: "text", text: "Alpha" } },
+				],
 				score: 15,
 			},
 		]);
 		expect(getItems(viewB.view)).toEqual([
 			{
 				file: fileB,
-				hint1: "Beta",
-				hint2: undefined,
-				hint3: undefined,
+				slides: [
+					{ label: "note.title", content: { kind: "text", text: "Beta" } },
+				],
 				score: 70,
 			},
 		]);
 		expect(
-			viewB.container.querySelector(".base-list-entry-score")?.textContent,
+			viewB.container.querySelector(".sinitsa-score-value")?.textContent,
 		).toBe("70");
 	});
 
@@ -597,7 +625,7 @@ describe("RandomSampleView", () => {
 
 		view.onload();
 		await view.onDataUpdated();
-		expect(container.querySelectorAll(".custom_view_card")).toHaveLength(1);
+		expect(container.querySelectorAll(".sinitsa-card")).toHaveLength(1);
 		expect(container.innerHTML).not.toBe("");
 
 		view.onunload();
@@ -643,14 +671,14 @@ describe("RandomSampleView", () => {
 		expect(getItems(view)).toEqual([
 			{
 				file: freshFile,
-				hint1: "Fresh",
-				hint2: undefined,
-				hint3: undefined,
+				slides: [
+					{ label: "note.title", content: { kind: "text", text: "Fresh" } },
+				],
 				score: 99,
 			},
 		]);
 		expect(
-			container.querySelector(".base-list-entry-text-inner")?.textContent,
+			container.querySelector(".sinitsa-slide-text")?.textContent,
 		).toBe("Fresh");
 
 		resolveStaleScore(11);
@@ -659,17 +687,17 @@ describe("RandomSampleView", () => {
 		expect(getItems(view)).toEqual([
 			{
 				file: freshFile,
-				hint1: "Fresh",
-				hint2: undefined,
-				hint3: undefined,
+				slides: [
+					{ label: "note.title", content: { kind: "text", text: "Fresh" } },
+				],
 				score: 99,
 			},
 		]);
 		expect(
-			container.querySelector(".base-list-entry-text-inner")?.textContent,
+			container.querySelector(".sinitsa-slide-text")?.textContent,
 		).toBe("Fresh");
 		expect(
-			container.querySelector(".base-list-entry-score")?.textContent,
+			container.querySelector(".sinitsa-score-value")?.textContent,
 		).toBe("99");
 	});
 });

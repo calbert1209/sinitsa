@@ -1,5 +1,6 @@
 import { afterEach, vi } from "vitest";
 import { cleanup } from "@testing-library/preact";
+import { Notice } from "obsidian";
 
 if (typeof HTMLElement !== "undefined" && !HTMLElement.prototype.createDiv) {
 	HTMLElement.prototype.createDiv = function (
@@ -26,4 +27,5 @@ if (typeof HTMLElement !== "undefined" && !HTMLElement.prototype.createDiv) {
 afterEach(() => {
 	cleanup();
 	vi.clearAllMocks();
+	(Notice as unknown as { messages: string[] }).messages = [];
 });

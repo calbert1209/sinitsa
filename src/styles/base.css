@@ -1,0 +1,11 @@
+.sinitsa-view-container {
+	--sinitsa-image-max-height: 240px;
+	width: 100%;
+}
+
+.sinitsa-list {
+	position: relative;
+	bottom: 0;
+	margin-bottom: 60px;
+	background-color: var(--background-primary-alt);
+}

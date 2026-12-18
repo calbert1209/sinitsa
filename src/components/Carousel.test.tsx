@@ -1,69 +1,67 @@
 import { fireEvent, render } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
 import { Carousel } from "./Carousel";
-import type { Item } from "../store";
+import type { Item, Slide } from "../store";
 import { createMockFile } from "../../test/factories";
+
+const textSlide = (text: string, label = "Hint"): Slide => ({
+	label,
+	content: { kind: "text", text },
+});
 
 function makeItem(overrides: Partial<Item> = {}): Item {
 	return {
 		file: createMockFile("notes/card.md"),
 		score: 50,
-		hint1: "Hint 1",
-		hint2: "Hint 2",
-		hint3: "Hint 3",
+		slides: [textSlide("Hint 1"), textSlide("Hint 2"), textSlide("Hint 3")],
 		...overrides,
 	};
 }
 
 describe("Carousel", () => {
-	it("filters undefined hints and starts at the first defined slide", () => {
+	it("starts at the first defined slide and exposes data-sinitsa-slides", () => {
 		const item = makeItem({
-			hint1: undefined,
-			hint2: "Second Hint",
-			hint3: "Third Hint",
-		});
-		const { container } = render(
-			<Carousel item={item} onClickItem={vi.fn()} />,
-		);
-
-		const textInner = container.querySelector(".base-list-entry-text-inner");
-		expect(textInner?.textContent).toBe("Second Hint");
-	});
-
-	it("starts at hint3 when hint1 and hint2 are undefined", () => {
-		const item = makeItem({
-			hint1: undefined,
-			hint2: undefined,
-			hint3: "Only Hint",
+			slides: [textSlide("Second Hint"), textSlide("Third Hint")],
 		});
 		const { container } = render(
 			<Carousel item={item} onClickItem={vi.fn()} />,
 		);
 
 		expect(
-			container.querySelector(".base-list-entry-text-inner")?.textContent,
-		).toBe("Only Hint");
+			container.querySelector("[data-sinitsa-slides]"),
+		).not.toBeNull();
+		const textInner = container.querySelector(".sinitsa-slide-text");
+		expect(textInner?.textContent).toBe("Second Hint");
 	});
 
-	it("advances forward and wraps backward around slides on chevron clicks", () => {
+	it("renders a single slide", () => {
 		const item = makeItem({
-			hint1: "First",
-			hint2: undefined,
-			hint3: "Third",
+			slides: [textSlide("Only Hint")],
 		});
 		const { container } = render(
 			<Carousel item={item} onClickItem={vi.fn()} />,
 		);
 
-		const buttons = container.querySelectorAll(
-			"button.base-list-entry-body-button",
+		expect(
+			container.querySelector(".sinitsa-slide-text")?.textContent,
+		).toBe("Only Hint");
+	});
+
+	it("advances forward and wraps backward around slides on chevron clicks", () => {
+		const item = makeItem({
+			slides: [textSlide("First"), textSlide("Third")],
+		});
+		const { container } = render(
+			<Carousel item={item} onClickItem={vi.fn()} />,
 		);
+
+		const buttons = container.querySelectorAll("button.sinitsa-nav-button");
 		expect(buttons).toHaveLength(2);
 		const leftButton = buttons[0] as HTMLButtonElement;
 		const rightButton = buttons[1] as HTMLButtonElement;
 
 		const getSlideText = () =>
-			container.querySelector(".base-list-entry-text-inner")?.textContent;
+			container.querySelector(".sinitsa-slide-text")?.textContent;
 
 		expect(getSlideText()).toBe("First");
 
@@ -80,36 +78,42 @@ describe("Carousel", () => {
 		expect(getSlideText()).toBe("Third");
 	});
 
-	it("renders an img when slide starts with app:// and text div otherwise", () => {
+	it("renders an img for image slide content and text div for text slide content", () => {
 		const item = makeItem({
-			hint1: "app://local/images/diagram.png",
-			hint2: "Plain text slide",
-			hint3: undefined,
+			slides: [
+				{
+					label: "Image",
+					content: {
+						kind: "image",
+						src: "app://local/images/diagram.png",
+						alt: "Item Image",
+					},
+				},
+				textSlide("Plain text slide"),
+			],
 		});
 		const { container } = render(
 			<Carousel item={item} onClickItem={vi.fn()} />,
 		);
 
 		const img = container.querySelector(
-			"img.base-list-entry-image",
+			"img.sinitsa-slide-image",
 		) as HTMLImageElement | null;
 		expect(img).not.toBeNull();
 		expect(img?.getAttribute("alt")).toBe("Item Image");
 		expect(img?.getAttribute("src")).toBe("app://local/images/diagram.png");
-		expect(container.querySelector(".base-list-entry-text-inner")).toBeNull();
+		expect(container.querySelector(".sinitsa-slide-text")).toBeNull();
 
-		const buttons = container.querySelectorAll(
-			"button.base-list-entry-body-button",
-		);
+		const buttons = container.querySelectorAll("button.sinitsa-nav-button");
 		fireEvent.click(buttons[1] as HTMLButtonElement);
 
-		expect(container.querySelector("img.base-list-entry-image")).toBeNull();
+		expect(container.querySelector("img.sinitsa-slide-image")).toBeNull();
 		expect(
-			container.querySelector(".base-list-entry-text-inner")?.textContent,
+			container.querySelector(".sinitsa-slide-text")?.textContent,
 		).toBe("Plain text slide");
 	});
 
-	it("calls onClickItem with event and item.file.path when clicking .base-list-entry-text", () => {
+	it("calls onClickItem with event and item.file.path when clicking .sinitsa-slide", () => {
 		const onClickItem = vi.fn();
 		const item = makeItem({ file: createMockFile("folder/target.md") });
 		const { container } = render(
@@ -117,7 +121,7 @@ describe("Carousel", () => {
 		);
 
 		const textContainer = container.querySelector(
-			".base-list-entry-text",
+			".sinitsa-slide",
 		) as HTMLElement;
 		fireEvent.click(textContainer);
 
@@ -127,11 +131,7 @@ describe("Carousel", () => {
 	});
 
 	it("handles zero slides safely when clicking chevron buttons", () => {
-		const item = makeItem({
-			hint1: undefined,
-			hint2: undefined,
-			hint3: undefined,
-		});
+		const item = makeItem({ slides: [] });
 		const { container, rerender } = render(
 			<Carousel item={item} onClickItem={vi.fn()} />,
 		);
@@ -144,38 +144,30 @@ describe("Carousel", () => {
 		) as HTMLButtonElement;
 
 		expect(
-			container.querySelector(".base-list-entry-text-inner")?.textContent,
+			container.querySelector(".sinitsa-slide-text")?.textContent,
 		).toBe("");
 
 		fireEvent.click(nextButton);
 		fireEvent.click(prevButton);
 
 		expect(
-			container.querySelector(".base-list-entry-text-inner")?.textContent,
+			container.querySelector(".sinitsa-slide-text")?.textContent,
 		).toBe("");
 
 		// If slides later appear, index remains valid (not NaN)
 		rerender(
 			<Carousel
-				item={makeItem({
-					hint1: "Recovered Hint",
-					hint2: undefined,
-					hint3: undefined,
-				})}
+				item={makeItem({ slides: [textSlide("Recovered Hint")] })}
 				onClickItem={vi.fn()}
 			/>,
 		);
 		expect(
-			container.querySelector(".base-list-entry-text-inner")?.textContent,
+			container.querySelector(".sinitsa-slide-text")?.textContent,
 		).toBe("Recovered Hint");
 	});
 
 	it("clamps active slide index when slides shrink on rerender", () => {
-		const threeSlideItem = makeItem({
-			hint1: "Hint 1",
-			hint2: "Hint 2",
-			hint3: "Hint 3",
-		});
+		const threeSlideItem = makeItem();
 		const { container, rerender } = render(
 			<Carousel item={threeSlideItem} onClickItem={vi.fn()} />,
 		);
@@ -184,7 +176,7 @@ describe("Carousel", () => {
 			'button[aria-label="Next hint"]',
 		) as HTMLButtonElement;
 		const getSlideText = () =>
-			container.querySelector(".base-list-entry-text-inner")?.textContent;
+			container.querySelector(".sinitsa-slide-text")?.textContent;
 
 		// Advance to index 2 ("Hint 3")
 		fireEvent.click(nextButton);
@@ -193,9 +185,7 @@ describe("Carousel", () => {
 
 		// Shrink to 2 slides: index 2 wraps via 2 % 2 = 0 ("Hint 1") instead of out-of-bounds undefined
 		const twoSlideItem = makeItem({
-			hint1: "Hint 1",
-			hint2: "Hint 2",
-			hint3: undefined,
+			slides: [textSlide("Hint 1"), textSlide("Hint 2")],
 		});
 		rerender(<Carousel item={twoSlideItem} onClickItem={vi.fn()} />);
 
@@ -210,9 +200,7 @@ describe("Carousel", () => {
 			<Carousel item={makeItem()} onClickItem={vi.fn()} />,
 		);
 
-		const buttons = container.querySelectorAll(
-			"button.base-list-entry-body-button",
-		);
+		const buttons = container.querySelectorAll("button.sinitsa-nav-button");
 		expect(buttons).toHaveLength(2);
 		expect(buttons[0]?.getAttribute("type")).toBe("button");
 		expect(buttons[0]?.getAttribute("aria-label")).toBe("Previous hint");
@@ -220,7 +208,7 @@ describe("Carousel", () => {
 		expect(buttons[1]?.getAttribute("aria-label")).toBe("Next hint");
 	});
 
-	it("activates .base-list-entry-text via Enter and Space keys", () => {
+	it("activates .sinitsa-slide via Enter and Space keys", () => {
 		const onClickItem = vi.fn();
 		const item = makeItem({ file: createMockFile("folder/keyboard.md") });
 		const { container } = render(
@@ -228,7 +216,7 @@ describe("Carousel", () => {
 		);
 
 		const textContainer = container.querySelector(
-			".base-list-entry-text",
+			".sinitsa-slide",
 		) as HTMLElement;
 		expect(textContainer.getAttribute("role")).toBe("button");
 		expect(textContainer.getAttribute("tabindex")).toBe("0");

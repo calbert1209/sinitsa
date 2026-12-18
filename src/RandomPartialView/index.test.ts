@@ -87,7 +87,7 @@ describe("RandomPartialView", () => {
 		expect(view.type).toBe("random-partial-view");
 	});
 
-	it("onload() mounts ObfuscatedViewApp inside .sinitsa-view-container with .bases-list-group and Shuffle button, and onunload() unmounts it", () => {
+	it("onload() mounts ObfuscatedViewApp inside .sinitsa-view-container with .sinitsa-list and Shuffle button, and onunload() unmounts it", () => {
 		const { view, parentEl } = createView();
 
 		view.onload();
@@ -95,7 +95,7 @@ describe("RandomPartialView", () => {
 		const containerEl = parentEl.querySelector(".sinitsa-view-container");
 		expect(containerEl).not.toBeNull();
 
-		const listGroup = containerEl?.querySelector(".bases-list-group");
+		const listGroup = containerEl?.querySelector(".sinitsa-list");
 		expect(listGroup).not.toBeNull();
 
 		const shuffleButton = getShuffleButton(parentEl);
@@ -103,7 +103,7 @@ describe("RandomPartialView", () => {
 
 		view.onunload();
 
-		expect(containerEl?.querySelector(".bases-list-group")).toBeNull();
+		expect(containerEl?.querySelector(".sinitsa-list")).toBeNull();
 		expect(containerEl?.innerHTML).toBe("");
 	});
 
@@ -166,14 +166,14 @@ describe("RandomPartialView", () => {
 			);
 
 			const renderedTexts = Array.from(
-				parentEl.querySelectorAll(".base-list-entry-text-inner"),
+				parentEl.querySelectorAll(".sinitsa-slide-text"),
 			).map((el) => el.textContent);
 			expect(renderedTexts).toEqual(
 				expectedIndices.map((idx) => `r0-${idx}r1-${idx}sr3-${idx}`),
 			);
 
 			const renderedScores = Array.from(
-				parentEl.querySelectorAll(".base-list-entry-score"),
+				parentEl.querySelectorAll(".sinitsa-score-value"),
 			).map((el) => el.textContent);
 			expect(renderedScores).toEqual(
 				expectedIndices.map((idx) => String(expectedScores[files[idx].path])),
@@ -245,7 +245,7 @@ describe("RandomPartialView", () => {
 				},
 			]);
 			expect(
-				parentEl.querySelector(".base-list-entry-text-inner")?.textContent,
+				parentEl.querySelector(".sinitsa-slide-text")?.textContent,
 			).toBe("d---");
 
 			// Missing readings property on the entry also falls back to "-,-,-,-".
@@ -253,7 +253,7 @@ describe("RandomPartialView", () => {
 			await view.onDataUpdated();
 			expect(getItems(view)[0].readings).toBe("-,-,-,-");
 			expect(
-				parentEl.querySelector(".base-list-entry-text-inner")?.textContent,
+				parentEl.querySelector(".sinitsa-slide-text")?.textContent,
 			).toBe("-e--");
 
 			for (const indexStr of ["0", "1", "2", "3"] as const) {
@@ -403,13 +403,13 @@ describe("RandomPartialView", () => {
 			view.onload();
 			await view.onDataUpdated();
 			expect(getItems(view)).toHaveLength(1);
-			expect(parentEl.querySelectorAll(".custom_view_card")).toHaveLength(1);
+			expect(parentEl.querySelectorAll(".sinitsa-card")).toHaveLength(1);
 
 			view.data = createMockQueryResult([]);
 			await view.onDataUpdated();
 
 			expect(getItems(view)).toEqual([]);
-			expect(parentEl.querySelectorAll(".custom_view_card")).toHaveLength(0);
+			expect(parentEl.querySelectorAll(".sinitsa-card")).toHaveLength(0);
 		});
 
 		it("ignores stale concurrent onDataUpdated() completions when a newer update has started", async () => {
@@ -489,10 +489,10 @@ describe("RandomPartialView", () => {
 				},
 			]);
 			expect(
-				parentEl.querySelector(".base-list-entry-text-inner")?.textContent,
+				parentEl.querySelector(".sinitsa-slide-text")?.textContent,
 			).toBe("fres");
 			expect(
-				parentEl.querySelector(".base-list-entry-score")?.textContent,
+				parentEl.querySelector(".sinitsa-score-value")?.textContent,
 			).toBe("88");
 		});
 	});
@@ -552,17 +552,17 @@ describe("RandomPartialView", () => {
 			expect(getItems(instanceB.view)[0].file).toBe(fileB);
 
 			expect(
-				instanceA.parentEl.querySelector(".base-list-entry-text-inner")
+				instanceA.parentEl.querySelector(".sinitsa-slide-text")
 					?.textContent,
 			).toBe("Alph");
 			expect(
-				instanceB.parentEl.querySelector(".base-list-entry-text-inner")
+				instanceB.parentEl.querySelector(".sinitsa-slide-text")
 					?.textContent,
 			).toBe("Beta");
 
 			// Mutating score in instanceA does not affect instanceB.
 			const plusFiveA = instanceA.parentEl.querySelectorAll(
-				".base-list-score-adjust-button",
+				".sinitsa-score-button",
 			)[3] as HTMLButtonElement;
 			plusFiveA.click();
 
@@ -572,10 +572,10 @@ describe("RandomPartialView", () => {
 
 			expect(getItems(instanceB.view)[0].score).toBe(40);
 			expect(
-				instanceA.parentEl.querySelector(".base-list-entry-score")?.textContent,
+				instanceA.parentEl.querySelector(".sinitsa-score-value")?.textContent,
 			).toBe("20");
 			expect(
-				instanceB.parentEl.querySelector(".base-list-entry-score")?.textContent,
+				instanceB.parentEl.querySelector(".sinitsa-score-value")?.textContent,
 			).toBe("40");
 		});
 	});
@@ -630,7 +630,7 @@ describe("RandomPartialView", () => {
 			});
 
 			const renderedTexts = Array.from(
-				parentEl.querySelectorAll(".base-list-entry-text-inner"),
+				parentEl.querySelectorAll(".sinitsa-slide-text"),
 			).map((el) => el.textContent);
 			expect(renderedTexts).toEqual(
 				expectedIndices.map((idx) => `ar2-${idx}r3-${idx}r4-${idx}`),
@@ -707,12 +707,12 @@ describe("RandomPartialView", () => {
 			const initialItems = getItems(view).map((item) => ({ ...item }));
 			expect(initialItems).toHaveLength(2);
 
-			const cards = parentEl.querySelectorAll(".custom_view_card");
+			const cards = parentEl.querySelectorAll(".sinitsa-card");
 			expect(cards).toHaveLength(2);
 
 			// ScoreControl buttons in order: -5, -1, +1, +5
 			const targetCardButtons = cards[1].querySelectorAll(
-				".base-list-score-adjust-button",
+				".sinitsa-score-button",
 			);
 			expect(targetCardButtons).toHaveLength(4);
 			const plusFiveButton = targetCardButtons[3] as HTMLButtonElement;
@@ -737,7 +737,7 @@ describe("RandomPartialView", () => {
 
 			// Rendered DOM reflects both scores.
 			const renderedScores = Array.from(
-				parentEl.querySelectorAll(".base-list-entry-score"),
+				parentEl.querySelectorAll(".sinitsa-score-value"),
 			).map((el) => el.textContent);
 			expect(renderedScores).toEqual([
 				String(initialItems[0].score),

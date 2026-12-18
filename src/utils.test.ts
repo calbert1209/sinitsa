@@ -1,5 +1,5 @@
 import type { BasesEntry, BasesPropertyId } from "obsidian";
-import { parseScore, resolveHintValue } from "./utils";
+import { parseScore, resolveHintValue, resolveSlide } from "./utils";
 import {
 	createMockApp,
 	createMockEntry,
@@ -183,5 +183,67 @@ describe(parseScore.name, () => {
 		expect(parseScore({})).toBe(0);
 		expect(parseScore([])).toBe(0);
 		expect(parseScore({ toString: () => "10" })).toBe(0);
+	});
+});
+
+describe(resolveSlide.name, () => {
+	test("returns undefined when propertyId is undefined or value is null/empty", () => {
+		const { app } = createMockApp();
+		const file = createMockFile("notes/word.md");
+		const entry = createMockEntry(file, { "note.meaning": "null" });
+
+		expect(resolveSlide(app, entry, undefined, "Meaning")).toBeUndefined();
+		expect(
+			resolveSlide(app, entry, "note.meaning" as BasesPropertyId, "Meaning"),
+		).toBeUndefined();
+	});
+
+	test("returns text slide for non-image values", () => {
+		const { app } = createMockApp();
+		const file = createMockFile("notes/word.md");
+		const entry = createMockEntry(file, { "note.meaning": "titmouse" });
+
+		expect(
+			resolveSlide(app, entry, "note.meaning" as BasesPropertyId, "Meaning"),
+		).toEqual({
+			label: "Meaning",
+			content: { kind: "text", text: "titmouse" },
+		});
+	});
+
+	test("returns image slide when images/... file exists in vault", () => {
+		const imagePath = "images/bird.png";
+		const imageFile = createMockFile(imagePath);
+		const { app } = createMockApp({
+			vaultFiles: { [imagePath]: imageFile },
+		});
+		const file = createMockFile("notes/word.md");
+		const entry = createMockEntry(file, { "note.image": imagePath });
+
+		expect(
+			resolveSlide(app, entry, "note.image" as BasesPropertyId, "Image"),
+		).toEqual({
+			label: "Image",
+			content: {
+				kind: "image",
+				src: "app://local/images/bird.png",
+				alt: "Image",
+			},
+		});
+	});
+
+	test("returns text slide with raw path when images/... file is missing", () => {
+		const { app } = createMockApp();
+		const file = createMockFile("notes/word.md");
+		const entry = createMockEntry(file, {
+			"note.image": "images/missing.png",
+		});
+
+		expect(
+			resolveSlide(app, entry, "note.image" as BasesPropertyId, "Image"),
+		).toEqual({
+			label: "Image",
+			content: { kind: "text", text: "images/missing.png" },
+		});
 	});
 });

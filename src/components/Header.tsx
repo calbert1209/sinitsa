@@ -6,7 +6,7 @@ type Props = {
 };
 
 export const Header = ({ onShuffle }: Props): JSX.Element => (
-	<div className="bases-list-group-header">
+	<div className="sinitsa-header">
 		{onShuffle ? (
 			<button type="button" aria-label="Shuffle" onClick={onShuffle}>
 				<DiceIcon />

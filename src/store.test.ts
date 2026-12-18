@@ -20,9 +20,10 @@ describe("createItemsSignal", () => {
 
 		const nextItems: Item[] = [
 			{
-				hint1: "漢字",
-				hint2: "かんじ",
-				hint3: undefined,
+				slides: [
+					{ label: "Hint 1", content: { kind: "text", text: "漢字" } },
+					{ label: "Hint 2", content: { kind: "text", text: "かんじ" } },
+				],
 				score: 42,
 				file: createMockFile("notes/kanji.md"),
 			},
@@ -76,18 +77,21 @@ describe("createItemsSignal", () => {
 
 		const itemsA: Item[] = [
 			{
-				hint1: "言葉",
-				hint2: undefined,
-				hint3: "word",
+				slides: [
+					{ label: "Hint 1", content: { kind: "text", text: "言葉" } },
+					{ label: "Hint 3", content: { kind: "text", text: "word" } },
+				],
 				score: 80,
 				file: createMockFile("notes/kotoba.md"),
 			},
 		];
 		const itemsB: Item[] = [
 			{
-				hint1: "鳥",
-				hint2: "とり",
-				hint3: "bird",
+				slides: [
+					{ label: "Hint 1", content: { kind: "text", text: "鳥" } },
+					{ label: "Hint 2", content: { kind: "text", text: "とり" } },
+					{ label: "Hint 3", content: { kind: "text", text: "bird" } },
+				],
 				score: 50,
 				file: createMockFile("notes/tori.md"),
 			},

@@ -32,7 +32,7 @@ const copyToVaultPlugin = {
 	},
 };
 
-const context = await esbuild.context({
+const jsContext = await esbuild.context({
 	banner: {
 		js: banner,
 	},
@@ -71,9 +71,18 @@ const context = await esbuild.context({
 	],
 });
 
+const cssContext = await esbuild.context({
+	entryPoints: ["./src/styles/index.css"],
+	bundle: true,
+	logLevel: "info",
+	outfile: "./dist/styles.css",
+	minify: prod,
+	plugins: [copyToVaultPlugin],
+});
+
 if (prod) {
-	await context.rebuild();
+	await Promise.all([jsContext.rebuild(), cssContext.rebuild()]);
 	process.exit(0);
 } else {
-	await context.watch();
+	await Promise.all([jsContext.watch(), cssContext.watch()]);
 }

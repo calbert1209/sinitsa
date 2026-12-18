@@ -2,6 +2,7 @@ import { Signal } from "@preact/signals";
 import { BasesEntry, Keymap, TFile } from "obsidian";
 import { h, render } from "preact";
 import { BaseSinitsaView } from "./BaseSinitsaView";
+import { SinitsaEvent } from "./events";
 import type { SettingsStore } from "./main";
 import { generateIndices } from "./randomIndices";
 import { BaseItem, createItemsSignal } from "./store";
@@ -365,6 +366,21 @@ describe("BaseSinitsaView", () => {
 			expect(consoleErrorSpy).toHaveBeenCalledTimes(2);
 			expect(consoleErrorSpy).toHaveBeenNthCalledWith(1, saveErr);
 			expect(consoleErrorSpy).toHaveBeenNthCalledWith(2, updateErr);
+		});
+
+		it("dispatches runShuffle when SinitsaEvent.shuffle is dispatched on containerEl", async () => {
+			const { view, parentEl, settingsStore } = createView();
+			const containerEl = parentEl.querySelector(
+				".sinitsa-view-container",
+			) as HTMLElement;
+			expect(containerEl).not.toBeNull();
+
+			containerEl.dispatchEvent(new CustomEvent(SinitsaEvent.shuffle));
+
+			await vi.waitFor(() => {
+				expect(settingsStore.saveSettings).toHaveBeenCalledTimes(1);
+				expect(view.onDataUpdated).toHaveBeenCalledTimes(1);
+			});
 		});
 	});
 

@@ -1,7 +1,8 @@
 import { ChevronLeftIcon, ChevronRightIcon } from "../Icons";
-import { ObfuscatedItem } from "../store";
+import { ObfuscatedItem, SlideContent as SlideContentType } from "../store";
 import { JSX } from "preact";
 import { useCallback, useMemo, useState } from "preact/hooks";
+import { SlideContent } from "./SlideContent";
 
 type ObfuscatedReadingProps = {
 	item: ObfuscatedItem;
@@ -39,18 +40,22 @@ export const ObfuscatedReading = ({
 	);
 
 	const slide = [readingSlide, answerSlide][index];
+	const slideContent: SlideContentType = slide?.startsWith("app://")
+		? { kind: "image", src: slide, alt: "Item Image" }
+		: { kind: "text", text: slide ?? "" };
+
 	return (
-		<div className="bases-list-entry-body">
+		<div className="sinitsa-card-body" data-sinitsa-slides>
 			<button
 				type="button"
 				aria-label="Previous slide"
-				className="base-list-entry-body-button"
+				className="sinitsa-nav-button"
 				onClick={() => shiftIndex(-1)}
 			>
 				<ChevronLeftIcon />
 			</button>
 			<div
-				className="base-list-entry-text"
+				className="sinitsa-slide"
 				role="button"
 				tabIndex={0}
 				onClick={(event) => onClickItem(event, item.file.path)}
@@ -63,20 +68,12 @@ export const ObfuscatedReading = ({
 					}
 				}}
 			>
-				{slide?.startsWith("app://") ? (
-					<img
-						src={slide}
-						alt="Item Image"
-						className="base-list-entry-image"
-					/>
-				) : (
-					<div className="base-list-entry-text-inner">{slide}</div>
-				)}
+				<SlideContent content={slideContent} />
 			</div>
 			<button
 				type="button"
 				aria-label="Next slide"
-				className="base-list-entry-body-button"
+				className="sinitsa-nav-button"
 				onClick={() => shiftIndex(1)}
 			>
 				<ChevronRightIcon />
