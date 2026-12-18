@@ -27,9 +27,18 @@ export type ObfuscatedItem = {
 	index: 0 | 1 | 2 | 3;
 } & BaseItem;
 
+export type ScoreConfig = {
+	min: number;
+	max: number;
+	smallStep: number;
+	largeStep: number;
+};
+
 export type ViewMeta = {
 	total: number;
 	seed: number;
+	scoreConfig?: ScoreConfig;
+	cardSize?: "compact" | "large";
 };
 
 export type ViewState<T extends BaseItem> = {

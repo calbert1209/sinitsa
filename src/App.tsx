@@ -60,6 +60,8 @@ const SampleViewApp = ({
 	const shown = items.length;
 	const total = metaSignal ? metaSignal.value.total : shown;
 	const seed = metaSignal ? metaSignal.value.seed : 0;
+	const activeScoreConfig = metaSignal?.value.scoreConfig ?? scoreConfig;
+	const activeCardSize = metaSignal?.value.cardSize ?? cardSize;
 
 	return (
 		<div className="sinitsa-list">
@@ -70,17 +72,17 @@ const SampleViewApp = ({
 				items.map((item, index) => (
 					<div
 						key={`${seed}:${item.file.path}`}
-						className={`sinitsa-card sinitsa-card-fade is-${cardSize}`}
+						className={`sinitsa-card sinitsa-card-fade is-${activeCardSize}`}
 					>
 						<Carousel item={item} onClickItem={onClickItem} />
 						<ScoreControl
 							item={item}
 							index={index}
 							onChangeScore={onChangeScore}
-							min={scoreConfig.min}
-							max={scoreConfig.max}
-							smallStep={scoreConfig.smallStep}
-							largeStep={scoreConfig.largeStep}
+							min={activeScoreConfig.min}
+							max={activeScoreConfig.max}
+							smallStep={activeScoreConfig.smallStep}
+							largeStep={activeScoreConfig.largeStep}
 						/>
 					</div>
 				))
@@ -102,6 +104,8 @@ export const ObfuscatedViewApp = ({
 	const shown = items.length;
 	const total = metaSignal ? metaSignal.value.total : shown;
 	const seed = metaSignal ? metaSignal.value.seed : 0;
+	const activeScoreConfig = metaSignal?.value.scoreConfig ?? scoreConfig;
+	const activeCardSize = metaSignal?.value.cardSize ?? cardSize;
 
 	return (
 		<div className="sinitsa-list">
@@ -112,7 +116,7 @@ export const ObfuscatedViewApp = ({
 				items.map((item, index) => (
 					<div
 						key={`${seed}:${item.file.path}`}
-						className={`sinitsa-card sinitsa-card-fade is-${cardSize}`}
+						className={`sinitsa-card sinitsa-card-fade is-${activeCardSize}`}
 					>
 						<ObfuscatedReading
 							item={item}
@@ -122,10 +126,10 @@ export const ObfuscatedViewApp = ({
 							item={item satisfies BaseItem}
 							index={index}
 							onChangeScore={onChangeScore}
-							min={scoreConfig.min}
-							max={scoreConfig.max}
-							smallStep={scoreConfig.smallStep}
-							largeStep={scoreConfig.largeStep}
+							min={activeScoreConfig.min}
+							max={activeScoreConfig.max}
+							smallStep={activeScoreConfig.smallStep}
+							largeStep={activeScoreConfig.largeStep}
 						/>
 					</div>
 				))

@@ -39,8 +39,12 @@ export class StaticSampleView extends BaseSinitsaView {
 
 	public async onDataUpdated(): Promise<void> {
 		const token = this.nextUpdateToken();
-		const { hint1, hint2, hint3 } = getStaticViewOptionValue(this.config);
-		const entries = this.getAllEntries();
+		const { hint1, hint2, hint3, limit } = getStaticViewOptionValue(
+			this.config,
+		);
+		const allEntries = this.getAllEntries();
+		const entries =
+			limit && limit > 0 ? allEntries.slice(0, limit) : allEntries;
 		const items: Item[] = [];
 
 		for (let i = 0; i < entries.length; i++) {
@@ -65,10 +69,13 @@ export class StaticSampleView extends BaseSinitsaView {
 		if (!this.isCurrentUpdate(token)) {
 			return;
 		}
+		const { cardSize, ...scoreConfig } = this.getScoreConfig();
 		batch(() => {
 			this.metaSignal.value = {
-				total: entries.length,
+				total: allEntries.length,
 				seed: this.getSeed(),
+				scoreConfig,
+				cardSize,
 			};
 			this.itemsSignal.value = items;
 		});

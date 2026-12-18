@@ -72,10 +72,13 @@ export class RandomSampleView extends BaseSinitsaView {
 		if (!this.isCurrentUpdate(token)) {
 			return;
 		}
+		const { cardSize, ...scoreConfig } = this.getScoreConfig();
 		batch(() => {
 			this.metaSignal.value = {
 				total: this.getAllEntries().length,
 				seed: this.getSeed(),
+				scoreConfig,
+				cardSize,
 			};
 			this.itemsSignal.value = items;
 		});

@@ -78,10 +78,13 @@ export class RandomPartialView extends BaseSinitsaView {
 			return;
 		}
 
+		const { cardSize, ...scoreConfig } = this.getScoreConfig();
 		batch(() => {
 			this.metaSignal.value = {
 				total: this.getAllEntries().length,
 				seed: this.getSeed(),
+				scoreConfig,
+				cardSize,
 			};
 			this.itemsSignal.value = obfuscatedItems;
 		});
