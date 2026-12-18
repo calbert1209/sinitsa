@@ -55,43 +55,6 @@ describe("SinitsaPlugin", () => {
 
 			expect(plugin.settings).toEqual({ seed: 4242 });
 		});
-
-		it("preserves stored seeds map alongside DEFAULT_SETTINGS and overridden seed", async () => {
-			const plugin = createPlugin();
-			const storedSeeds = {
-				"random-sample-view": 1111,
-				"random-partial-view": 2222,
-			};
-			vi.spyOn(plugin, "loadData").mockResolvedValueOnce({
-				seeds: storedSeeds,
-			});
-
-			await plugin.loadSettings();
-
-			expect(plugin.settings).toEqual({
-				seed: 1977,
-				seeds: {
-					"random-sample-view": 1111,
-					"random-partial-view": 2222,
-				},
-			});
-			expect(plugin.settings.seeds).not.toBe(storedSeeds);
-		});
-
-		it("preserves both overridden seed and stored seeds map", async () => {
-			const plugin = createPlugin();
-			vi.spyOn(plugin, "loadData").mockResolvedValueOnce({
-				seed: 4242,
-				seeds: { "random-partial-view": 9001 },
-			});
-
-			await plugin.loadSettings();
-
-			expect(plugin.settings).toEqual({
-				seed: 4242,
-				seeds: { "random-partial-view": 9001 },
-			});
-		});
 	});
 
 	describe("saveSettings", () => {
@@ -104,29 +67,6 @@ describe("SinitsaPlugin", () => {
 
 			expect(saveDataSpy).toHaveBeenCalledTimes(1);
 			expect(saveDataSpy).toHaveBeenCalledWith({ seed: 9876 });
-		});
-
-		it("persists seeds map when present in this.settings", async () => {
-			const plugin = createPlugin();
-			plugin.settings = {
-				seed: 1977,
-				seeds: {
-					"random-sample-view": 333,
-					"random-partial-view": 444,
-				},
-			};
-			const saveDataSpy = vi.spyOn(plugin, "saveData");
-
-			await plugin.saveSettings();
-
-			expect(saveDataSpy).toHaveBeenCalledTimes(1);
-			expect(saveDataSpy).toHaveBeenCalledWith({
-				seed: 1977,
-				seeds: {
-					"random-sample-view": 333,
-					"random-partial-view": 444,
-				},
-			});
 		});
 	});
 

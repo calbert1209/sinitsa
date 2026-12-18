@@ -1,15 +1,17 @@
 import { Signal } from "@preact/signals";
-import { BasesEntry, BasesView, Keymap, QueryController, TFile } from "obsidian";
+import {
+	BasesEntry,
+	BasesView,
+	Keymap,
+	Notice,
+	QueryController,
+	TFile,
+} from "obsidian";
 import { render } from "preact";
 import { SinitsaEvent } from "./events";
 import { SettingsStore } from "./main";
 import { generateIndices } from "./randomIndices";
 import { BaseItem } from "./store";
-
-type SeededSettings = {
-	seed: number;
-	seeds?: Record<string, number>;
-};
 
 export abstract class BaseSinitsaView extends BasesView {
 	readonly settingsStore: SettingsStore;
@@ -62,7 +64,7 @@ export abstract class BaseSinitsaView extends BasesView {
 	protected changeScore = async (
 		file: TFile,
 		delta: number,
-	): Promise<number> => {
+	): Promise<number | undefined> => {
 		let score = 0;
 		try {
 			await this.app.fileManager.processFrontMatter(file, (fm) => {
@@ -70,10 +72,14 @@ export abstract class BaseSinitsaView extends BasesView {
 				score = Math.min(Math.max(0, nextScore), 100);
 				fm.score = score;
 			});
+			return score;
 		} catch (error: unknown) {
 			console.error(error);
+			const message =
+				error instanceof Error ? error.message : String(error);
+			new Notice(`Could not update score: ${message}`);
+			return undefined;
 		}
-		return score;
 	};
 
 	protected nextUpdateToken = (): number => ++this.updateSeq;
@@ -81,25 +87,32 @@ export abstract class BaseSinitsaView extends BasesView {
 	protected isCurrentUpdate = (token: number): boolean =>
 		token === this.updateSeq;
 
-	protected getSeed = (): number =>
-		(this.settingsStore.settings as SeededSettings).seeds?.[this.type] ??
-		this.settingsStore.settings.seed;
+	protected getSeed = (): number => {
+		const raw = this.config?.get("seed");
+		if (typeof raw === "number") {
+			return Number.isFinite(raw) ? raw : this.settingsStore.settings.seed;
+		}
+		if (typeof raw === "string") {
+			const trimmed = raw.trim();
+			if (trimmed !== "") {
+				const parsed = Number(trimmed);
+				if (Number.isFinite(parsed)) {
+					return parsed;
+				}
+			}
+		}
+		return this.settingsStore.settings.seed;
+	};
 
 	protected runShuffle = async (): Promise<void> => {
-		const settings = this.settingsStore.settings as SeededSettings;
-		settings.seeds = {
-			...settings.seeds,
-			[this.type]: Date.now(),
-		};
 		try {
-			await this.settingsStore.saveSettings();
-		} catch (error: unknown) {
-			console.error(error);
-		}
-		try {
+			this.config.set("seed", Date.now());
 			await this.onDataUpdated();
 		} catch (error: unknown) {
 			console.error(error);
+			const message =
+				error instanceof Error ? error.message : String(error);
+			new Notice(`Could not shuffle view: ${message}`);
 		}
 	};
 
@@ -110,7 +123,11 @@ export abstract class BaseSinitsaView extends BasesView {
 		delta: number,
 	): Promise<void> => {
 		const score = await this.changeScore(file, delta);
-		if (index < 0 || index >= itemsSignal.value.length) {
+		if (
+			score === undefined ||
+			index < 0 ||
+			index >= itemsSignal.value.length
+		) {
 			return;
 		}
 		itemsSignal.value = itemsSignal.value.map((item, i) =>

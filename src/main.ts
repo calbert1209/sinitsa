@@ -6,7 +6,6 @@ import { RandomPartialView, RandomPartialViewType } from "./RandomPartialView";
 
 export type SinitsaPluginSettings = {
 	seed: number;
-	seeds?: Record<string, number>;
 };
 
 const DEFAULT_SETTINGS: SinitsaPluginSettings = {
@@ -55,9 +54,6 @@ export default class SinitsaPlugin extends Plugin implements SettingsStore {
 		this.settings = {
 			...DEFAULT_SETTINGS,
 			...storedSettings,
-			...(storedSettings?.seeds
-				? { seeds: { ...storedSettings.seeds } }
-				: {}),
 		};
 	}
 

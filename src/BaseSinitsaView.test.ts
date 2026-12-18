@@ -1,5 +1,5 @@
 import { Signal } from "@preact/signals";
-import { BasesEntry, Keymap, TFile } from "obsidian";
+import { BasesEntry, Keymap, Notice, TFile } from "obsidian";
 import { h, render } from "preact";
 import { BaseSinitsaView } from "./BaseSinitsaView";
 import { SinitsaEvent } from "./events";
@@ -8,6 +8,7 @@ import { generateIndices } from "./randomIndices";
 import { BaseItem, createItemsSignal } from "./store";
 import {
 	createMockApp,
+	createMockConfig,
 	createMockController,
 	createMockEntry,
 	createMockFile,
@@ -28,7 +29,7 @@ class ConcreteSinitsaView extends BaseSinitsaView {
 		return this.getScore(file);
 	}
 
-	exposeChangeScore(file: TFile, delta: number): Promise<number> {
+	exposeChangeScore(file: TFile, delta: number): Promise<number | undefined> {
 		return this.changeScore(file, delta);
 	}
 
@@ -73,30 +74,32 @@ class ConcreteSinitsaView extends BaseSinitsaView {
 function createView(options?: {
 	frontmatter?: Record<string, Record<string, unknown>>;
 	seed?: number;
-	seeds?: Record<string, number>;
+	config?: Record<string, unknown>;
+	settingsStore?: SettingsStore;
 }) {
 	const mockApp = createMockApp({ frontmatter: options?.frontmatter });
 	const controller = createMockController();
 	const parentEl = document.createElement("div");
-	const settingsStore: SettingsStore = createMockSettingsStore(options?.seed);
-	if (options?.seeds) {
-		(
-			settingsStore.settings as {
-				seed: number;
-				seeds?: Record<string, number>;
-			}
-		).seeds = { ...options.seeds };
-	}
+	const settingsStore: SettingsStore =
+		options?.settingsStore ?? createMockSettingsStore(options?.seed);
+	const config = createMockConfig(options?.config);
 	const view = new ConcreteSinitsaView(controller, parentEl, settingsStore);
 	view.app = mockApp.app;
+	view.config = config;
 
 	return {
 		view,
 		parentEl,
 		settingsStore,
+		config,
 		...mockApp,
 	};
 }
+
+const mockNotice = Notice as unknown as {
+	messages: string[];
+	spy: ReturnType<typeof vi.fn>;
+};
 
 describe("BaseSinitsaView", () => {
 	afterEach(() => {
@@ -280,7 +283,7 @@ describe("BaseSinitsaView", () => {
 			expect(frontmatterByPath.get("notes/lower.md")?.score).toBe(0);
 		});
 
-		it("logs via console.error and returns 0 when processFrontMatter rejects", async () => {
+		it("logs via console.error, creates a Notice, and returns undefined when processFrontMatter rejects", async () => {
 			const file = createMockFile("notes/write-error.md");
 			const { view, processFrontMatter } = createView();
 			const error = new Error("frontmatter write failed");
@@ -291,9 +294,16 @@ describe("BaseSinitsaView", () => {
 
 			const updated = await view.exposeChangeScore(file, 10);
 
-			expect(updated).toBe(0);
+			expect(updated).toBeUndefined();
 			expect(consoleErrorSpy).toHaveBeenCalledTimes(1);
 			expect(consoleErrorSpy).toHaveBeenCalledWith(error);
+			expect(mockNotice.messages).toEqual([
+				"Could not update score: frontmatter write failed",
+			]);
+			expect(mockNotice.spy).toHaveBeenCalledWith(
+				"Could not update score: frontmatter write failed",
+				undefined,
+			);
 		});
 	});
 
@@ -312,50 +322,67 @@ describe("BaseSinitsaView", () => {
 	});
 
 	describe("getSeed and runShuffle", () => {
-		it("falls back to legacy settings.seed when per-view seed is absent and prefers seeds[type] when set", () => {
-			const { view: legacyView } = createView({ seed: 1977 });
-			expect(legacyView.exposeGetSeed()).toBe(1977);
+		it("falls back to settings.seed when config seed is absent or invalid, and parses finite number or numeric string", () => {
+			const { view: defaultView } = createView({ seed: 1977 });
+			expect(defaultView.exposeGetSeed()).toBe(1977);
 
-			const { view: otherView } = createView({
+			const { view: emptyStrView } = createView({
 				seed: 1977,
-				seeds: { "other-view": 8888 },
+				config: { seed: "   " },
 			});
-			expect(otherView.exposeGetSeed()).toBe(1977);
+			expect(emptyStrView.exposeGetSeed()).toBe(1977);
 
-			const { view: perView } = createView({
+			const { view: nanView } = createView({
 				seed: 1977,
-				seeds: { "test-sinitsa-view": 4242, "other-view": 8888 },
+				config: { seed: Number.NaN },
 			});
-			expect(perView.exposeGetSeed()).toBe(4242);
+			expect(nanView.exposeGetSeed()).toBe(1977);
+
+			const { view: boolView } = createView({
+				seed: 1977,
+				config: { seed: true },
+			});
+			expect(boolView.exposeGetSeed()).toBe(1977);
+
+			const { view: numericStrView } = createView({
+				seed: 1977,
+				config: { seed: " 4242 " },
+			});
+			expect(numericStrView.exposeGetSeed()).toBe(4242);
+
+			const { view: numericView } = createView({
+				seed: 1977,
+				config: { seed: 31415 },
+			});
+			expect(numericView.exposeGetSeed()).toBe(31415);
 		});
 
-		it("runShuffle updates per-view seed, saves settings, and calls onDataUpdated", async () => {
+		it("two view instances of the same type with separate configs keep independent seeds when one shuffles and saveSettings is not called", async () => {
 			vi.spyOn(Date, "now").mockReturnValue(987654321);
-			const { view, settingsStore } = createView({
-				seed: 1977,
-				seeds: { "other-view": 123 },
+			const sharedSettingsStore = createMockSettingsStore(1977);
+			const { view: viewA, config: configA } = createView({
+				settingsStore: sharedSettingsStore,
+				config: { seed: 111 },
+			});
+			const { view: viewB, config: configB } = createView({
+				settingsStore: sharedSettingsStore,
+				config: { seed: 222 },
 			});
 
-			await view.exposeRunShuffle();
+			await viewA.exposeRunShuffle();
 
-			const settings = settingsStore.settings as {
-				seed: number;
-				seeds?: Record<string, number>;
-			};
-			expect(settings.seed).toBe(1977);
-			expect(settings.seeds).toEqual({
-				"other-view": 123,
-				"test-sinitsa-view": 987654321,
-			});
-			expect(settingsStore.saveSettings).toHaveBeenCalledTimes(1);
-			expect(view.onDataUpdated).toHaveBeenCalledTimes(1);
+			expect(configA.set).toHaveBeenCalledWith("seed", 987654321);
+			expect(viewA.exposeGetSeed()).toBe(987654321);
+			expect(viewB.exposeGetSeed()).toBe(222);
+			expect(configB.set).not.toHaveBeenCalled();
+			expect(sharedSettingsStore.saveSettings).not.toHaveBeenCalled();
+			expect(viewA.onDataUpdated).toHaveBeenCalledTimes(1);
+			expect(viewB.onDataUpdated).not.toHaveBeenCalled();
 		});
 
-		it("runShuffle logs errors from saveSettings and onDataUpdated without throwing", async () => {
-			const { view, settingsStore } = createView();
-			const saveErr = new Error("save failed");
+		it("runShuffle logs error and creates a Notice when onDataUpdated rejects", async () => {
+			const { view } = createView();
 			const updateErr = new Error("update failed");
-			vi.mocked(settingsStore.saveSettings).mockRejectedValueOnce(saveErr);
 			view.onDataUpdated.mockRejectedValueOnce(updateErr);
 			const consoleErrorSpy = vi
 				.spyOn(console, "error")
@@ -363,13 +390,15 @@ describe("BaseSinitsaView", () => {
 
 			await view.exposeRunShuffle();
 
-			expect(consoleErrorSpy).toHaveBeenCalledTimes(2);
-			expect(consoleErrorSpy).toHaveBeenNthCalledWith(1, saveErr);
-			expect(consoleErrorSpy).toHaveBeenNthCalledWith(2, updateErr);
+			expect(consoleErrorSpy).toHaveBeenCalledTimes(1);
+			expect(consoleErrorSpy).toHaveBeenCalledWith(updateErr);
+			expect(mockNotice.messages).toEqual([
+				"Could not shuffle view: update failed",
+			]);
 		});
 
 		it("dispatches runShuffle when SinitsaEvent.shuffle is dispatched on containerEl", async () => {
-			const { view, parentEl, settingsStore } = createView();
+			const { view, parentEl, config, settingsStore } = createView();
 			const containerEl = parentEl.querySelector(
 				".sinitsa-view-container",
 			) as HTMLElement;
@@ -378,9 +407,10 @@ describe("BaseSinitsaView", () => {
 			containerEl.dispatchEvent(new CustomEvent(SinitsaEvent.shuffle));
 
 			await vi.waitFor(() => {
-				expect(settingsStore.saveSettings).toHaveBeenCalledTimes(1);
+				expect(config.set).toHaveBeenCalledWith("seed", expect.any(Number));
 				expect(view.onDataUpdated).toHaveBeenCalledTimes(1);
 			});
+			expect(settingsStore.saveSettings).not.toHaveBeenCalled();
 		});
 	});
 
@@ -409,6 +439,26 @@ describe("BaseSinitsaView", () => {
 				{ file: file2, score: 100 },
 			]);
 			expect(itemsSignal.value).not.toBe(initialItems);
+		});
+
+		it("keeps previous score in itemsSignal and creates a Notice when processFrontMatter fails", async () => {
+			const file = createMockFile("notes/fail.md");
+			const { view, processFrontMatter } = createView({
+				frontmatter: { "notes/fail.md": { score: 40 } },
+			});
+			processFrontMatter.mockRejectedValueOnce(new Error("read-only file"));
+			vi.spyOn(console, "error").mockImplementation(() => {});
+			const itemsSignal = createItemsSignal<BaseItem>();
+			const initialItems: BaseItem[] = [{ file, score: 40 }];
+			itemsSignal.value = initialItems;
+
+			await view.exposeUpdateItemScore(itemsSignal, 0, file, 5);
+
+			expect(itemsSignal.value).toBe(initialItems);
+			expect(itemsSignal.value[0].score).toBe(40);
+			expect(mockNotice.messages).toEqual([
+				"Could not update score: read-only file",
+			]);
 		});
 
 		it("does not update itemsSignal when index is out of bounds", async () => {
@@ -481,7 +531,7 @@ describe("BaseSinitsaView", () => {
 		it("getSampledEntries() samples deterministically using getSeed() across flattened groups and returns [] when empty", () => {
 			const { view } = createView({
 				seed: 1977,
-				seeds: { "test-sinitsa-view": 31415 },
+				config: { seed: 31415 },
 			});
 			const entry1 = createMockEntry(createMockFile("a.md"));
 			const entry2 = createMockEntry(createMockFile("b.md"));
